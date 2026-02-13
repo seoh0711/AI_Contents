@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>소셜 미디어 스니펫 생성기</title>
+    <link rel="stylesheet" href="shared/common.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .sns-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: white;
+        }
+        /* ... existing styles ... */
+        .tab-group { display: flex; gap: 5px; margin-bottom: 10px; }
+        .tab-group .btn { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+        .tab-group .btn.active { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+        .btn-sm { padding: 5px 10px; font-size: 0.85em; }
+        .sns-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            gap: 10px;
+            font-weight: bold;
+        }
+        .twitter-style { color: #1da1f2; }
+        .insta-style { color: #e1306c; }
+        .linkedin-style { color: #0a66c2; }
+        
+        .sns-content {
+            white-space: pre-wrap;
+            font-family: inherit;
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #f3f4f6;
+        }
+        .copy-btn {
+            margin-top: 10px;
+            font-size: 0.8em;
+            padding: 5px 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📱 소셜 미디어 스니펫 생성기</h1>
+            <div class="header-controls">
+                <a href="../index.html" class="icon-btn" title="홈으로">
+                    <i class="fa-solid fa-house"></i>
+                </a>
+                <button id="themeToggle" class="icon-btn" title="테마 변경">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="card">
+            <div class="form-group">
+                <label>입력 소스</label>
+                <div class="tab-group">
+                    <button class="btn btn-sm active" id="btnSourceText" onclick="setSourceMode('text')">직접 입력/파일</button>
+                    <button class="btn btn-sm btn-outline" id="btnSourceCache" onclick="setSourceMode('cache')">캐싱된 데이터</button>
+                </div>
+
+                <div id="sourceTextMode">
+                    <textarea id="inputScript" placeholder="홍보할 콘텐츠 내용을 입력하세요..."></textarea>
+                </div>
+
+                <div id="sourceCacheMode" style="display: none;">
+                    <div id="cacheSelectorContainer"></div>
+                    <div style="font-size: 0.9em; color: #666; margin-top: 5px;">
+                        * 01번 도구 등에서 저장한 캐시 데이터를 불러와 분석합니다.
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="generateSNS()">SNS 포스트 생성</button>
+        </div>
+
+        <div id="loading" class="loading">
+            AI가 플랫폼별 최적화된 포스트를 작성 중입니다... ✨
+        </div>
+
+        <div id="resultSection" class="hidden">
+            <div class="action-buttons" style="display: flex; gap: 10px; margin-bottom: 20px; justify-content: flex-end;">
+                <button class="btn btn-outline" onclick="saveMarkdown()">
+                    <i class="fa-brands fa-markdown"></i> Markdown 저장
+                </button>
+                <button class="btn btn-outline" onclick="saveJSON()">
+                    <i class="fa-solid fa-file-code"></i> JSON 저장
+                </button>
+            </div>
+
+            <!-- Twitter -->
+            <div class="sns-card">
+                <div class="sns-header twitter-style">
+                    <span>🐦 Twitter (X) 스레드 스타일</span>
+                </div>
+                <div class="sns-content" id="twitterContent"></div>
+                <button class="btn btn-outline copy-btn" onclick="copyText('twitterContent')">복사하기</button>
+            </div>
+
+            <!-- Instagram -->
+            <div class="sns-card">
+                <div class="sns-header insta-style">
+                    <span>📸 Instagram (감성/정보성)</span>
+                </div>
+                <div class="sns-content" id="instaContent"></div>
+                <button class="btn btn-outline copy-btn" onclick="copyText('instaContent')">복사하기</button>
+            </div>
+
+            <!-- LinkedIn -->
+            <div class="sns-card">
+                <div class="sns-header linkedin-style">
+                    <span>💼 LinkedIn (비즈니스 인사이트)</span>
+                </div>
+                <div class="sns-content" id="linkedinContent"></div>
+                <button class="btn btn-outline copy-btn" onclick="copyText('linkedinContent')">복사하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="shared/api_client.js"></script>
+    <script>
+        let generatedData = null;
+        let selectedCacheName = null;
+
+        function setSourceMode(mode) {
+            if (mode === 'text') {
+                document.getElementById('sourceTextMode').style.display = 'block';
+                document.getElementById('sourceCacheMode').style.display = 'none';
+                document.getElementById('btnSourceText').classList.add('active');
+                document.getElementById('btnSourceText').classList.remove('btn-outline');
+                document.getElementById('btnSourceCache').classList.remove('active');
+                document.getElementById('btnSourceCache').classList.add('btn-outline');
+                selectedCacheName = null;
+            } else {
+                document.getElementById('sourceTextMode').style.display = 'none';
+                document.getElementById('sourceCacheMode').style.display = 'block';
+                document.getElementById('btnSourceText').classList.remove('active');
+                document.getElementById('btnSourceText').classList.add('btn-outline');
+                document.getElementById('btnSourceCache').classList.add('active');
+                document.getElementById('btnSourceCache').classList.remove('btn-outline');
+                
+                aiClient.renderCacheSelector('cacheSelectorContainer', (val) => {
+                    selectedCacheName = val;
+                });
+            }
+        }
+
+        async function generateSNS() {
+            let input = '';
+            if (!selectedCacheName) {
+                input = document.getElementById('inputScript').value;
+                if (!input.trim()) return alert('내용을 입력해주세요.');
+            }
+
+            const systemPrompt = `당신은 SNS 마케팅 전문가입니다. 입력된 내용을 바탕으로 3가지 플랫폼에 맞는 포스팅 문구를 작성해주세요. 모든 문구는 한국어로 작성해주세요.
+            
+            응답 형식(JSON):
+            {
+                "twitter": "280자 이내의 짧고 임팩트 있는 문구 또는 스레드(1/n) 형식. 해시태그 2-3개 포함.",
+                "instagram": "이모지를 적절히 사용하고, 본문 + 줄바꿈 + 해시태그 뭉치(10개 내외) 구조.",
+                "linkedin": "전문적인 톤, 인사이트 공유, 비즈니스 네트워킹을 유도하는 질문 포함."
+            }
+            `;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultSection').classList.add('hidden');
+
+            try {
+                let result = await aiClient.generate(systemPrompt, input, selectedCacheName);
+                result = result.replace(/```json/g, '').replace(/```/g, '').trim();
+                
+                generatedData = JSON.parse(result);
+                
+                document.getElementById('twitterContent').innerText = generatedData.twitter;
+                document.getElementById('instaContent').innerText = generatedData.instagram;
+                document.getElementById('linkedinContent').innerText = generatedData.linkedin;
+                
+                document.getElementById('resultSection').classList.remove('hidden');
+            } catch (error) {
+                console.error(error);
+                alert('생성 중 오류 발생: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function copyText(id) {
+            const text = document.getElementById(id).innerText;
+            navigator.clipboard.writeText(text).then(() => alert('복사되었습니다!'));
+        }
+
+        function saveMarkdown() {
+            if (!generatedData) return;
+            
+            const content = `# 소셜 미디어 스니펫
+
+## 🐦 Twitter (X)
+${generatedData.twitter}
+
+## 📸 Instagram
+${generatedData.instagram}
+
+## 💼 LinkedIn
+${generatedData.linkedin}
+`;
+            downloadFile(content, 'social_snippets.md', 'text/markdown');
+        }
+
+        function saveJSON() {
+            if (!generatedData) return;
+            const content = JSON.stringify(generatedData, null, 2);
+            downloadFile(content, 'social_snippets.json', 'application/json');
+        }
+
+        function downloadFile(content, filename, contentType) {
+            const blob = new Blob([content], { type: contentType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
+

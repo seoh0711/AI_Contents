@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>텍스트 가독성 평가 도구</title>
+    <link rel="stylesheet" href="shared/common.css">
+    <style>
+        .highlight-long { background-color: #fecaca; } /* Red for very long sentences */
+        .highlight-complex { background-color: #fed7aa; } /* Orange for complex words */
+        .legend { display: flex; gap: 15px; margin-bottom: 10px; font-size: 0.9em; }
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; }
+        /* ... existing styles ... */
+        .tab-group { display: flex; gap: 5px; margin-bottom: 10px; }
+        .tab-group .btn { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+        .tab-group .btn.active { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+        .btn-sm { padding: 5px 10px; font-size: 0.85em; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>👓 텍스트 가독성 평가 도구</h1>
+            <div class="header-controls">
+                <a href="../index.html" class="icon-btn" title="홈으로">
+                    <i class="fa-solid fa-house"></i>
+                </a>
+                <button id="themeToggle" class="icon-btn" title="테마 변경">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="card">
+            <div class="form-group">
+                <label>입력 소스</label>
+                <div class="tab-group">
+                    <button class="btn btn-sm active" id="btnSourceText" onclick="setSourceMode('text')">직접 입력/파일</button>
+                    <button class="btn btn-sm btn-outline" id="btnSourceCache" onclick="setSourceMode('cache')">캐싱된 데이터</button>
+                </div>
+
+                <div id="sourceTextMode">
+                    <div class="file-upload-container" style="margin-bottom: 10px;">
+                        <label for="fileInput" class="btn btn-secondary" style="cursor: pointer; display: inline-block;">
+                            📂 텍스트 파일 업로드
+                        </label>
+                        <input type="file" id="fileInput" multiple accept=".txt,.md,.srt,.vtt,.csv,.json,.html" style="display: none;" onchange="handleFiles()">
+                        <span id="fileCount" style="margin-left: 10px; font-size: 0.9em; color: #666;"></span>
+                    </div>
+                <textarea id="inputScript" placeholder="가독성을 체크할 글을 입력하세요..."></textarea>
+                </div>
+
+                <div id="sourceCacheMode" style="display: none;">
+                    <div id="cacheSelectorContainer"></div>
+                    <div style="font-size: 0.9em; color: #666; margin-top: 5px;">
+                        * 01번 도구 등에서 저장한 캐시 데이터를 불러와 분석합니다.
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="checkReadability()">가독성 체크</button>
+        </div>
+
+        <div id="loading" class="loading">
+            AI가 문장의 길이와 어휘 난이도를 측정하고 있습니다... 📏
+        </div>
+
+        <div id="resultSection" class="hidden">
+            <div class="card">
+                <h3>종합 평가</h3>
+                <p id="overallScore" style="font-size: 1.2em; font-weight: bold;"></p>
+                <p id="improvementTip"></p>
+            </div>
+
+            <div class="card">
+                <h3>상세 분석</h3>
+                <div class="legend">
+                    <div class="legend-item"><div class="dot" style="background:#fecaca"></div>너무 긴 문장</div>
+                    <div class="legend-item"><div class="dot" style="background:#fed7aa"></div>어려운 단어/표현</div>
+                </div>
+                <div id="markedText" class="result-area" style="line-height: 2.0;"></div>
+                <div style="text-align: right; margin-top: 10px;">
+                    <button class="btn btn-outline" onclick="saveResult('md')">Markdown 저장</button>
+                    <button class="btn btn-outline" onclick="saveResult('json')">JSON 저장</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="shared/api_client.js"></script>
+    <script>
+        async function handleFiles() {
+            const fileInput = document.getElementById('fileInput');
+            const textarea = document.getElementById('inputScript');
+            const fileCountSpan = document.getElementById('fileCount');
+            const files = fileInput.files;
+
+            if (files.length === 0) {
+                fileCountSpan.textContent = '';
+                return;
+            }
+
+            fileCountSpan.textContent = `${files.length}개 파일 선택됨`;
+            
+            let combinedContent = textarea.value ? textarea.value + '\n\n' : '';
+            
+            for (let i = 0; i < files.length; i++) {
+                try {
+                    const text = await readFileAsText(files[i]);
+                    combinedContent += `--- 파일: ${files[i].name} ---\n${text}\n\n`;
+                } catch (err) {
+                    console.error(`파일 읽기 실패 (${files[i].name}):`, err);
+                    alert(`파일 '${files[i].name}'을(를) 읽는 중 오류가 발생했습니다.`);
+                }
+            }
+
+            textarea.value = combinedContent;
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(e);
+                reader.readAsText(file);
+            });
+        }
+
+        let generatedReadabilityData = null;
+        let selectedCacheName = null;
+
+        function setSourceMode(mode) {
+            if (mode === 'text') {
+                document.getElementById('sourceTextMode').style.display = 'block';
+                document.getElementById('sourceCacheMode').style.display = 'none';
+                document.getElementById('btnSourceText').classList.add('active');
+                document.getElementById('btnSourceText').classList.remove('btn-outline');
+                document.getElementById('btnSourceCache').classList.remove('active');
+                document.getElementById('btnSourceCache').classList.add('btn-outline');
+                selectedCacheName = null;
+            } else {
+                document.getElementById('sourceTextMode').style.display = 'none';
+                document.getElementById('sourceCacheMode').style.display = 'block';
+                document.getElementById('btnSourceText').classList.remove('active');
+                document.getElementById('btnSourceText').classList.add('btn-outline');
+                document.getElementById('btnSourceCache').classList.add('active');
+                document.getElementById('btnSourceCache').classList.remove('btn-outline');
+                
+                aiClient.renderCacheSelector('cacheSelectorContainer', (val) => {
+                    selectedCacheName = val;
+                });
+            }
+        }
+
+        async function checkReadability() {
+            let input = '';
+            if (!selectedCacheName) {
+                input = document.getElementById('inputScript').value;
+            if (!input.trim()) return alert('내용을 입력해주세요.');
+            }
+
+            const systemPrompt = `당신은 교열 전문가입니다. 입력된 텍스트의 가독성을 분석하여 JSON으로 응답해주세요. 총평과 평가는 모두 한국어로 작성해주세요.
+            
+            응답 형식(JSON):
+            {
+                "score": "상/중/하 (예상 독자 레벨)",
+                "summary": "총평 한 문장",
+                "marked_html": "입력된 텍스트를 그대로 돌려주되, 80자 이상 너무 긴 문장은 <span class='highlight-long'>태그로 감싸고, 어려운 한자어/전문용어는 <span class='highlight-complex'>태그로 감싸주세요."
+            }
+            `;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultSection').classList.add('hidden');
+
+            try {
+                let result = await aiClient.generate(systemPrompt, input, selectedCacheName);
+                result = result.replace(/```json/g, '').replace(/```/g, '').trim();
+                
+                const data = JSON.parse(result);
+                generatedReadabilityData = data;
+                
+                document.getElementById('overallScore').innerText = `난이도: ${data.score}`;
+                document.getElementById('improvementTip').innerText = data.summary;
+                document.getElementById('markedText').innerHTML = data.marked_html;
+                
+                document.getElementById('resultSection').classList.remove('hidden');
+            } catch (error) {
+                console.error(error);
+                alert('분석 중 오류 발생: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function saveResult(format) {
+            if (!generatedReadabilityData) {
+                alert('저장할 결과가 없습니다.');
+                return;
+            }
+
+            let content, filename;
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+
+            if (format === 'json') {
+                content = JSON.stringify(generatedReadabilityData, null, 2);
+                filename = `readability_${timestamp}.json`;
+            } else if (format === 'md') {
+                content = `# 가독성 평가 리포트\n\n`;
+                content += `**난이도:** ${generatedReadabilityData.score}\n\n`;
+                content += `**총평:** ${generatedReadabilityData.summary}\n\n`;
+                // Remove HTML tags for MD
+                const plainText = generatedReadabilityData.marked_html.replace(/<[^>]*>/g, '');
+                content += `## 분석 텍스트\n${plainText}`;
+                filename = `readability_${timestamp}.md`;
+            }
+
+            const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/markdown' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>
+

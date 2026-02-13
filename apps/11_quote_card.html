@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>강의 명언 이미지 카드 제작</title>
+    <link rel="stylesheet" href="shared/common.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .canvas-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        /* ... existing styles ... */
+        .tab-group { display: flex; gap: 5px; margin-bottom: 10px; }
+        .tab-group .btn { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+        .tab-group .btn.active { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+        .btn-sm { padding: 5px 10px; font-size: 0.85em; }
+        .quote-canvas {
+            width: 300px;
+            height: 300px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            position: relative;
+        }
+        .quote-text {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+        .quote-author {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-top: 10px;
+        }
+        /* Themes */
+        .theme-minimal { background: white; color: black; border: 2px solid black; }
+        .theme-dark { background: #1f2937; color: white; }
+        .theme-gradient { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🖼️ 인용구 카드 생성기</h1>
+            <div class="header-controls">
+                <a href="../index.html" class="icon-btn" title="홈으로">
+                    <i class="fa-solid fa-house"></i>
+                </a>
+                <button id="themeToggle" class="icon-btn" title="테마 변경">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="card">
+            <div class="form-group">
+                <label>강의 내용 입력</label>
+                <div class="file-upload-container" style="margin-bottom: 10px;">
+                    <label for="fileInput" class="btn btn-secondary" style="cursor: pointer; display: inline-block;">
+                        📂 텍스트 파일 업로드
+                    </label>
+                    <input type="file" id="fileInput" multiple accept=".txt,.md,.srt,.vtt,.csv,.json,.html" style="display: none;" onchange="handleFiles()">
+                    <span id="fileCount" style="margin-left: 10px; font-size: 0.9em; color: #666;"></span>
+                </div>
+                <textarea id="inputScript" placeholder="인상 깊은 문구를 추출할 내용을 입력하세요..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>발화자/강사 이름</label>
+                <input type="text" id="authorName" placeholder="예: 김철수 강사">
+            </div>
+            <button class="btn btn-primary" onclick="extractQuotes()">인용구 추출 및 카드 생성</button>
+        </div>
+
+        <div id="loading" class="loading">
+            AI가 뼈 때리는 명언을 찾고 있습니다... 💎
+        </div>
+
+        <div id="resultSection" class="hidden">
+            <div style="display: flex; gap: 10px; margin-bottom: 20px; justify-content: flex-end;">
+                <button class="btn btn-outline" onclick="saveResult('md')">Markdown 저장</button>
+                <button class="btn btn-outline" onclick="saveResult('json')">JSON 저장</button>
+            </div>
+            <h3>미리보기 (스크린샷을 찍거나 텍스트를 복사하세요)</h3>
+            <div id="canvasArea" class="canvas-container"></div>
+        </div>
+    </div>
+
+    <script src="shared/api_client.js"></script>
+    <script src="shared/theme.js"></script>
+    <script>
+        async function handleFiles() {
+            const fileInput = document.getElementById('fileInput');
+            const textarea = document.getElementById('inputScript');
+            const fileCountSpan = document.getElementById('fileCount');
+            const files = fileInput.files;
+
+            if (files.length === 0) {
+                fileCountSpan.textContent = '';
+                return;
+            }
+
+            fileCountSpan.textContent = `${files.length}개 파일 선택됨`;
+            
+            let combinedContent = textarea.value ? textarea.value + '\n\n' : '';
+            
+            for (let i = 0; i < files.length; i++) {
+                try {
+                    const text = await readFileAsText(files[i]);
+                    combinedContent += `--- 파일: ${files[i].name} ---\n${text}\n\n`;
+                } catch (err) {
+                    console.error(`파일 읽기 실패 (${files[i].name}):`, err);
+                    alert(`파일 '${files[i].name}'을(를) 읽는 중 오류가 발생했습니다.`);
+                }
+            }
+
+            textarea.value = combinedContent;
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(e);
+                reader.readAsText(file);
+            });
+        }
+
+        let generatedQuotes = [];
+        let quoteAuthor = "";
+        let selectedCacheName = null;
+
+        function setSourceMode(mode) {
+            if (mode === 'text') {
+                document.getElementById('sourceTextMode').style.display = 'block';
+                document.getElementById('sourceCacheMode').style.display = 'none';
+                document.getElementById('btnSourceText').classList.add('active');
+                document.getElementById('btnSourceText').classList.remove('btn-outline');
+                document.getElementById('btnSourceCache').classList.remove('active');
+                document.getElementById('btnSourceCache').classList.add('btn-outline');
+                selectedCacheName = null;
+            } else {
+                document.getElementById('sourceTextMode').style.display = 'none';
+                document.getElementById('sourceCacheMode').style.display = 'block';
+                document.getElementById('btnSourceText').classList.remove('active');
+                document.getElementById('btnSourceText').classList.add('btn-outline');
+                document.getElementById('btnSourceCache').classList.add('active');
+                document.getElementById('btnSourceCache').classList.remove('btn-outline');
+                
+                aiClient.renderCacheSelector('cacheSelectorContainer', (val) => {
+                    selectedCacheName = val;
+                });
+            }
+        }
+
+        async function extractQuotes() {
+            let input = '';
+            if (!selectedCacheName) {
+                input = document.getElementById('inputScript').value;
+                if (!input.trim()) return alert('내용을 입력해주세요.');
+            }
+            
+            const author = document.getElementById('authorName').value;
+            
+            quoteAuthor = author;
+            const systemPrompt = `당신은 에디터입니다. 텍스트에서 가장 울림이 있거나 통찰력 있는 짧은 문장(명언 스타일) 3개를 추출해주세요. 반드시 한국어로 작성해주세요.
+            
+            응답 형식(JSON Array): ["문장1", "문장2", "문장3"]
+            `;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('canvasArea').innerHTML = '';
+
+            try {
+                let result = await aiClient.generate(systemPrompt, input, selectedCacheName);
+                result = result.replace(/```json/g, '').replace(/```/g, '').trim();
+                const quotes = JSON.parse(result);
+                generatedQuotes = quotes;
+                
+                const themes = ['theme-minimal', 'theme-dark', 'theme-gradient'];
+                
+                quotes.forEach((q, i) => {
+                    const themeClass = themes[i % themes.length];
+                    const html = `
+                        <div class="quote-canvas ${themeClass}">
+                            <div class="quote-text">"${q}"</div>
+                            <div class="quote-author">- ${author} -</div>
+                        </div>
+                    `;
+                    document.getElementById('canvasArea').innerHTML += html;
+                });
+                
+                document.getElementById('resultSection').classList.remove('hidden');
+            } catch (error) {
+                console.error(error);
+                alert('생성 중 오류 발생: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function saveResult(format) {
+            if (!generatedQuotes || generatedQuotes.length === 0) {
+                alert('저장할 결과가 없습니다.');
+                return;
+            }
+
+            let content, filename;
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+
+            if (format === 'json') {
+                const data = {
+                    author: quoteAuthor,
+                    quotes: generatedQuotes
+                };
+                content = JSON.stringify(data, null, 2);
+                filename = `quotes_${timestamp}.json`;
+            } else if (format === 'md') {
+                content = `# 명언 모음\n\n`;
+                if (quoteAuthor) content += `**Author:** ${quoteAuthor}\n\n`;
+                content += generatedQuotes.map(q => `> "${q}"`).join('\n\n');
+                filename = `quotes_${timestamp}.md`;
+            }
+
+            const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/markdown' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>
+

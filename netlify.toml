@@ -1,0 +1,17 @@
+# AI 콘텐츠 팩토리 - Netlify 배포 설정
+# https://docs.netlify.com/configure-builds/file-based-configuration/
+
+[build]
+  publish = "."
+  # 정적 사이트이므로 빌드 명령 없음
+
+# 루트 경로 접속 시 앱 메인으로 리다이렉트
+[[redirects]]
+  from = "/"
+  to = "/apps/index.html"
+  status = 200
+  force = false
+
+# 보안/캐시 헤더 (선택)
+[build.environment]
+  NODE_VERSION = "18"

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>강의 콘텐츠 재조합 생성기</title>
+    <link rel="stylesheet" href="shared/common.css">
+    <style>
+        .remix-box {
+            background: #fff;
+            padding: 15px;
+            border: 1px solid #ddd;
+            margin-bottom: 10px;
+            border-radius: 4px;
+        }
+        .arrow-down { text-align: center; font-size: 20px; color: #aaa; margin: 5px 0; }
+        /* ... existing styles ... */
+        .tab-group { display: flex; gap: 5px; margin-bottom: 10px; }
+        .tab-group .btn { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+        .tab-group .btn.active { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+        .btn-sm { padding: 5px 10px; font-size: 0.85em; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔀 콘텐츠 리믹스 도구</h1>
+            <div class="header-controls">
+                <a href="../index.html" class="icon-btn" title="홈으로">
+                    <i class="fa-solid fa-house"></i>
+                </a>
+                <button id="themeToggle" class="icon-btn" title="테마 변경">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="card">
+            <!-- Input A -->
+            <div class="form-group">
+                <label>강의 내용 A</label>
+                <div class="tab-group">
+                    <button class="btn btn-sm active" id="btnSourceAText" onclick="setSourceMode('A', 'text')">직접 입력/파일</button>
+                    <button class="btn btn-sm btn-outline" id="btnSourceACache" onclick="setSourceMode('A', 'cache')">캐싱된 데이터</button>
+                </div>
+
+                <div id="sourceAModeText">
+                    <div class="file-upload-container" style="margin-bottom: 5px;">
+                        <label for="fileInputA" class="btn btn-sm btn-outline" style="cursor: pointer;">📂 파일 A 업로드</label>
+                        <input type="file" id="fileInputA" multiple accept=".txt,.md,.html" style="display: none;" onchange="handleFiles('A')">
+                        <span id="fileCountA" style="font-size: 0.8em; color: #666; margin-left: 5px;"></span>
+                    </div>
+                <textarea id="scriptA" placeholder="첫 번째 강의 내용..." style="height: 100px;"></textarea>
+            </div>
+
+                <div id="sourceAModeCache" style="display: none;">
+                    <div id="cacheSelectorA"></div>
+                </div>
+            </div>
+
+            <!-- Input B -->
+            <div class="form-group">
+                <label>강의 내용 B (선택)</label>
+                <div class="tab-group">
+                    <button class="btn btn-sm active" id="btnSourceBText" onclick="setSourceMode('B', 'text')">직접 입력/파일</button>
+                    <button class="btn btn-sm btn-outline" id="btnSourceBCache" onclick="setSourceMode('B', 'cache')">캐싱된 데이터</button>
+                </div>
+
+                <div id="sourceBModeText">
+                    <div class="file-upload-container" style="margin-bottom: 5px;">
+                        <label for="fileInputB" class="btn btn-sm btn-outline" style="cursor: pointer;">📂 파일 B 업로드</label>
+                        <input type="file" id="fileInputB" multiple accept=".txt,.md,.html" style="display: none;" onchange="handleFiles('B')">
+                        <span id="fileCountB" style="font-size: 0.8em; color: #666; margin-left: 5px;"></span>
+                    </div>
+                <textarea id="scriptB" placeholder="두 번째 강의 내용 (합칠 내용)..." style="height: 100px;"></textarea>
+            </div>
+
+                <div id="sourceBModeCache" style="display: none;">
+                    <div id="cacheSelectorB"></div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>새로운 주제/방향성</label>
+                <input type="text" id="newTopic" placeholder="예: A와 B를 결합한 새로운 인사이트 도출">
+            </div>
+            <button class="btn btn-primary" onclick="remixContent()">콘텐츠 리믹스 시작</button>
+        </div>
+
+        <div id="loading" class="loading">
+            AI가 두 내용을 융합하여 새로운 가치를 창출하고 있습니다... 🧪
+        </div>
+
+        <div id="resultSection" class="hidden">
+            <div class="card">
+                <h3>새롭게 탄생한 콘텐츠</h3>
+                <h2 id="remixTitle" style="color:var(--primary-color);"></h2>
+                <div id="remixContent" class="result-area"></div>
+                <div style="text-align: right; margin-top: 10px;">
+                    <button class="btn btn-outline" onclick="saveResult('md')">Markdown 저장</button>
+                    <button class="btn btn-outline" onclick="saveResult('json')">JSON 저장</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="shared/api_client.js"></script>
+    <script>
+        async function handleFiles(target) {
+            const fileInput = document.getElementById(`fileInput${target}`);
+            const textarea = document.getElementById(`script${target}`);
+            const fileCountSpan = document.getElementById(`fileCount${target}`);
+            const files = fileInput.files;
+
+            if (files.length === 0) {
+                fileCountSpan.textContent = '';
+                return;
+            }
+
+            fileCountSpan.textContent = `${files.length}개`;
+            
+            let combinedContent = textarea.value ? textarea.value + '\n\n' : '';
+            
+            for (let i = 0; i < files.length; i++) {
+                try {
+                    const text = await readFileAsText(files[i]);
+                    combinedContent += `--- [File] ${files[i].name} ---\n${text}\n\n`;
+                } catch (err) {
+                    console.error(`파일 읽기 실패 (${files[i].name}):`, err);
+                    alert(`파일 '${files[i].name}'을(를) 읽는 중 오류가 발생했습니다.`);
+                }
+            }
+
+            textarea.value = combinedContent;
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(e);
+                reader.readAsText(file);
+            });
+        }
+
+        let generatedRemix = null;
+        let selectedCacheA = null;
+        let selectedCacheB = null;
+
+        function setSourceMode(target, mode) {
+            const textMode = document.getElementById(`source${target}ModeText`);
+            const cacheMode = document.getElementById(`source${target}ModeCache`);
+            const btnText = document.getElementById(`btnSource${target}Text`);
+            const btnCache = document.getElementById(`btnSource${target}Cache`);
+
+            if (mode === 'text') {
+                textMode.style.display = 'block';
+                cacheMode.style.display = 'none';
+                btnText.classList.add('active');
+                btnText.classList.remove('btn-outline');
+                btnCache.classList.remove('active');
+                btnCache.classList.add('btn-outline');
+                if (target === 'A') selectedCacheA = null;
+                else selectedCacheB = null;
+            } else {
+                textMode.style.display = 'none';
+                cacheMode.style.display = 'block';
+                btnText.classList.remove('active');
+                btnText.classList.add('btn-outline');
+                btnCache.classList.add('active');
+                btnCache.classList.remove('btn-outline');
+                
+                aiClient.renderCacheSelector(`cacheSelector${target}`, (val) => {
+                    if (target === 'A') selectedCacheA = val;
+                    else selectedCacheB = val;
+                });
+            }
+        }
+
+        async function remixContent() {
+            // 주의: 리믹스는 2개의 입력을 받아야 함.
+            // Gemini API generateContent에서 cachedContent는 하나만 지정 가능.
+            // 따라서 2개의 캐시를 동시에 사용하는 것은 현재 API 구조상 불가능할 수 있음 (Context Caching은 prefix로 동작).
+            // 대안: 
+            // 1. A는 캐시, B는 텍스트 -> 가능 (캐시가 prefix, B는 user input)
+            // 2. A는 텍스트, B는 캐시 -> B를 캐시로 쓰고 A를 user input으로 넣으면 순서가 바뀜(상관없을수도)
+            // 3. A, B 둘다 캐시 -> 불가능 (하나의 요청에 하나의 cachedContent만 가능)
+            
+            if (selectedCacheA && selectedCacheB) {
+                alert('죄송합니다. 현재 AI 모델 제한으로 인해 두 개의 캐시 데이터를 동시에 사용할 수 없습니다.\n하나만 캐시로 선택하고, 다른 하나는 텍스트로 입력해주세요.');
+                return;
+            }
+
+            let inputA = '', inputB = '';
+            
+            if (!selectedCacheA) inputA = document.getElementById('scriptA').value;
+            if (!selectedCacheB) inputB = document.getElementById('scriptB').value;
+            
+            // 캐시가 아닌 쪽의 내용 확인
+            if (!selectedCacheA && !inputA.trim()) return alert('내용 A를 입력해주세요.');
+            // B는 선택사항이지만 캐시 모드일 땐 체크 필요 없음
+
+            const topic = document.getElementById('newTopic').value;
+
+            const systemPrompt = `당신은 콘텐츠 큐레이터입니다. 주어진 입력 텍스트들을 분석하고 조합하여 '${topic}'이라는 주제의 새롭고 통찰력 있는 글을 작성해주세요. 모든 내용은 한국어로 작성해주세요.
+            
+            단순 짜집기가 아니라, 논리적 흐름을 만들어 새로운 관점을 제시해야 합니다.
+            
+            응답 형식(JSON):
+            {
+                "title": "새로운 콘텐츠 제목",
+                "content": "마크다운 형식의 본문"
+            }
+            `;
+
+            // 프롬프트 구성 전략
+            let finalUserPrompt = '';
+            let activeCacheName = null;
+
+            if (selectedCacheA) {
+                // A가 캐시인 경우
+                activeCacheName = selectedCacheA;
+                finalUserPrompt = `[Content A] (This content is provided via cached context)\n\n[Content B]\n${inputB}`;
+            } else if (selectedCacheB) {
+                // B가 캐시인 경우
+                activeCacheName = selectedCacheB;
+                finalUserPrompt = `[Content A]\n${inputA}\n\n[Content B] (This content is provided via cached context)`;
+            } else {
+                // 둘 다 텍스트인 경우
+                finalUserPrompt = `[Content A]\n${inputA}\n\n[Content B]\n${inputB}`;
+            }
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultSection').classList.add('hidden');
+
+            try {
+                let result = await aiClient.generate(systemPrompt, finalUserPrompt, activeCacheName);
+                
+                // JSON 부분만 추출
+                const match = result.match(/\{[\s\S]*\}/);
+                if (match) {
+                    result = match[0];
+                } else {
+                    result = result.replace(/```json/g, '').replace(/```/g, '').trim();
+                }
+                
+                const data = JSON.parse(result);
+                generatedRemix = data;
+                
+                document.getElementById('remixTitle').innerText = data.title;
+                document.getElementById('remixContent').innerText = data.content;
+                
+                document.getElementById('resultSection').classList.remove('hidden');
+            } catch (error) {
+                console.error(error);
+                alert('리믹스 중 오류 발생: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function saveResult(format) {
+            if (!generatedRemix) {
+                alert('저장할 결과가 없습니다.');
+                return;
+            }
+
+            let content, filename;
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+
+            if (format === 'json') {
+                content = JSON.stringify(generatedRemix, null, 2);
+                filename = `remix_${timestamp}.json`;
+            } else if (format === 'md') {
+                content = `# ${generatedRemix.title}\n\n${generatedRemix.content}`;
+                filename = `remix_${timestamp}.md`;
+            }
+
+            const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/markdown' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>
+

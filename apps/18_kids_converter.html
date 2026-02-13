@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>키즈 프렌들리 콘텐츠 재작성</title>
+    <link rel="stylesheet" href="shared/common.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #fff7ed; } /* Warm orange tint */
+        header h1 { color: #ea580c; }
+        /* ... existing styles ... */
+        .tab-group { display: flex; gap: 5px; margin-bottom: 10px; }
+        .tab-group .btn { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+        .tab-group .btn.active { background-color: #f97316; color: white; border-color: #f97316; } /* Orange Theme */
+        .btn-sm { padding: 5px 10px; font-size: 0.85em; }
+        .kids-font {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif; /* Friendly font fallback */
+            line-height: 1.8;
+            font-size: 1.1em;
+            color: #431407;
+        }
+        .illustration-note {
+            background: #ffedd5;
+            border: 2px dashed #fb923c;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 8px;
+            font-size: 0.9em;
+            color: #9a3412;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🐥 키즈 프렌들리 콘텐츠 재작성</h1>
+            <div class="header-controls">
+                <a href="../index.html" class="icon-btn" title="홈으로">
+                    <i class="fa-solid fa-house"></i>
+                </a>
+                <button id="themeToggle" class="icon-btn" title="테마 변경">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="card">
+            <div class="form-group">
+                <label>입력 소스</label>
+                <div class="tab-group">
+                    <button class="btn btn-sm active" id="btnSourceText" onclick="setSourceMode('text')">직접 입력/파일</button>
+                    <button class="btn btn-sm btn-outline" id="btnSourceCache" onclick="setSourceMode('cache')">캐싱된 데이터</button>
+                </div>
+
+                <div id="sourceTextMode">
+                    <div class="file-upload-container" style="margin-bottom: 10px;">
+                        <label for="fileInput" class="btn btn-secondary" style="cursor: pointer; display: inline-block; background-color: #f97316; border-color: #f97316;">
+                            📂 파일 업로드
+                        </label>
+                        <input type="file" id="fileInput" multiple accept=".txt,.md,.srt,.vtt,.csv,.json,.html" style="display: none;" onchange="handleFiles()">
+                        <span id="fileCount" style="margin-left: 10px; font-size: 0.9em; color: #666;"></span>
+                    </div>
+                <textarea id="inputScript" placeholder="아이들에게 설명할 내용을 입력하세요..."></textarea>
+                </div>
+
+                <div id="sourceCacheMode" style="display: none;">
+                    <div id="cacheSelectorContainer"></div>
+                    <div style="font-size: 0.9em; color: #666; margin-top: 5px;">
+                        * 01번 도구 등에서 저장한 캐시 데이터를 불러와 분석합니다.
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>대상 연령</label>
+                <select id="ageGroup">
+                    <option value="6-8세">6-8세 (유치원~초등 저학년)</option>
+                    <option value="9-12세">9-12세 (초등 고학년)</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" style="background-color: #f97316; border-color: #f97316;" onclick="convertForKids()">어린이용으로 변환!</button>
+        </div>
+
+        <div id="loading" class="loading">
+            AI가 동화책 작가 모드로 변신 중입니다... 🎈
+        </div>
+
+        <div id="resultSection" class="hidden">
+            <div class="card">
+                <h3>변환 결과</h3>
+                <div id="kidsOutput" class="kids-font result-area"></div>
+                <div style="text-align: right; margin-top: 10px;">
+                    <button class="btn btn-outline" onclick="saveResult('md')">Markdown 저장</button>
+                    <button class="btn btn-outline" onclick="saveResult('json')">JSON 저장</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="shared/api_client.js"></script>
+    <script src="shared/theme.js"></script>
+    <script>
+        async function handleFiles() {
+            const fileInput = document.getElementById('fileInput');
+            const textarea = document.getElementById('inputScript');
+            const fileCountSpan = document.getElementById('fileCount');
+            const files = fileInput.files;
+
+            if (files.length === 0) {
+                fileCountSpan.textContent = '';
+                return;
+            }
+
+            fileCountSpan.textContent = `${files.length}개 파일 선택됨`;
+            
+            let combinedContent = textarea.value ? textarea.value + '\n\n' : '';
+            
+            for (let i = 0; i < files.length; i++) {
+                try {
+                    const text = await readFileAsText(files[i]);
+                    combinedContent += `--- 파일: ${files[i].name} ---\n${text}\n\n`;
+                } catch (err) {
+                    console.error(`파일 읽기 실패 (${files[i].name}):`, err);
+                    alert(`파일 '${files[i].name}'을(를) 읽는 중 오류가 발생했습니다.`);
+                }
+            }
+
+            textarea.value = combinedContent;
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(e);
+                reader.readAsText(file);
+            });
+        }
+
+        let selectedCacheName = null;
+
+        function setSourceMode(mode) {
+            if (mode === 'text') {
+                document.getElementById('sourceTextMode').style.display = 'block';
+                document.getElementById('sourceCacheMode').style.display = 'none';
+                document.getElementById('btnSourceText').classList.add('active');
+                document.getElementById('btnSourceText').classList.remove('btn-outline');
+                document.getElementById('btnSourceCache').classList.remove('active');
+                document.getElementById('btnSourceCache').classList.add('btn-outline');
+                selectedCacheName = null;
+            } else {
+                document.getElementById('sourceTextMode').style.display = 'none';
+                document.getElementById('sourceCacheMode').style.display = 'block';
+                document.getElementById('btnSourceText').classList.remove('active');
+                document.getElementById('btnSourceText').classList.add('btn-outline');
+                document.getElementById('btnSourceCache').classList.add('active');
+                document.getElementById('btnSourceCache').classList.remove('btn-outline');
+                
+                aiClient.renderCacheSelector('cacheSelectorContainer', (val) => {
+                    selectedCacheName = val;
+                });
+            }
+        }
+
+        async function convertForKids() {
+            let input = '';
+            if (!selectedCacheName) {
+                input = document.getElementById('inputScript').value;
+                if (!input.trim()) return alert('내용을 입력해주세요.');
+            }
+            
+            const age = document.getElementById('ageGroup').value;
+
+            const systemPrompt = `당신은 어린이 동화 작가이자 교육자입니다. 입력된 내용을 ${age} 어린이가 이해하기 쉽게 변환해주세요. 모든 내용은 한국어로 작성해주세요.
+            
+            [규칙]
+            1. 어려운 단어는 쉬운 단어로 바꾸세요.
+            2. 해요체나 친구에게 말하는 듯한 어투를 사용하세요.
+            3. 이해를 돕기 위한 비유를 사용하세요.
+            4. 중간중간 [그림 제안: 고양이가 ~하는 그림] 처럼 일러스트가 들어가면 좋을 위치를 표시해주세요.
+            5. 이모지를 많이 사용하세요.
+            `;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultSection').classList.add('hidden');
+
+            try {
+                const result = await aiClient.generate(systemPrompt, input, selectedCacheName);
+                
+                // 일러스트 제안 부분을 스타일링 및 버튼 추가
+                const styledResult = result.replace(/\[그림 제안: (.*?)\]/g, (match, prompt) => {
+                    return `<div class="illustration-note">
+                        <div style="margin-bottom:10px;">🎨 그림 아이디어: ${prompt}</div>
+                        <button class="btn btn-outline btn-sm" onclick="generateKidsImage(this, '${prompt}')">✨ 동화 삽화 그리기</button>
+                        <div class="image-result"></div>
+                    </div>`;
+                });
+                
+                document.getElementById('kidsOutput').innerHTML = styledResult;
+                document.getElementById('resultSection').classList.remove('hidden');
+            } catch (error) {
+                console.error(error);
+                alert('변환 중 오류 발생: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        async function generateKidsImage(btn, prompt) {
+            const container = btn.parentElement.querySelector('.image-result');
+            const age = document.getElementById('ageGroup').value;
+            btn.disabled = true;
+            btn.innerText = '그림 그리는 중... 🖍️';
+            
+            // 연령대와 동화 스타일을 고려한 프롬프트 최적화
+            const stylePrompt = age === '6-8세' 
+                ? 'Cute, colorful, soft pastel tones, children book illustration style, simple and friendly' 
+                : 'Vibrant, detailed, adventure storybook illustration style, dynamic and fun';
+            
+            const fullPrompt = `${prompt}. ${stylePrompt}`;
+            
+            try {
+                const imageUrl = await aiClient.generateImage(fullPrompt);
+                container.innerHTML = `<img src="${imageUrl}" style="max-width:100%; margin-top:10px; border-radius:12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">`;
+                btn.style.display = 'none';
+            } catch (error) {
+                alert('그림 그리기 실패: ' + error.message);
+                btn.innerText = '다시 시도';
+                btn.disabled = false;
+            }
+        }
+
+        function saveResult(format) {
+            const contentDiv = document.getElementById('kidsOutput');
+            if (!contentDiv || !contentDiv.innerHTML.trim()) {
+                alert('저장할 결과가 없습니다.');
+                return;
+            }
+
+            let content, filename;
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+
+            if (format === 'json') {
+                const data = {
+                    html_content: contentDiv.innerHTML,
+                    text_content: contentDiv.innerText,
+                    timestamp: new Date().toISOString()
+                };
+                content = JSON.stringify(data, null, 2);
+                filename = `kids_story_${timestamp}.json`;
+            } else if (format === 'md') {
+                // Convert HTML to simple MD
+                let mdText = contentDiv.innerText;
+                // Preserve image prompts if possible or just text
+                // Since innerText strips HTML tags, we get the text content.
+                // The illustration notes are divs, so they appear as text.
+                content = `# 어린이용 변환 결과\n\n${mdText}`;
+                filename = `kids_story_${timestamp}.md`;
+            }
+
+            const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/markdown' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>
+

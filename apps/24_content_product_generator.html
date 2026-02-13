@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="ko" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>콘텐츠 상품 등록 자동화 도구 - Content Generator AI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans KR', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#4F46E5',
+                        secondary: '#10B981',
+                        dark: '#111827',
+                        darkPanel: '#1F2937'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; transition: background-color 0.3s, color 0.3s; }
+        /* ... existing styles ... */
+        .step-indicator.active { border-color: #4F46E5; color: #4F46E5; font-weight: bold; }
+        .step-indicator.completed { border-color: #10B981; color: #10B981; }
+        /* Tab Group for Product Generator */
+        .tab-group { display: flex; gap: 5px; margin-bottom: 10px; justify-content: center; }
+        .tab-group button { padding: 8px 16px; border-radius: 8px; font-size: 0.9em; transition: all 0.2s; }
+        .tab-group button.active { background-color: #4F46E5; color: white; font-weight: bold; }
+        .tab-group button.inactive { background-color: #f3f4f6; color: #6b7280; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 dark:bg-dark dark:text-gray-200 h-screen flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-white dark:bg-darkPanel border-b border-gray-200 dark:border-gray-700 h-16 flex-none">
+        <div class="container mx-auto px-4 h-full flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white font-bold">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <h1 class="text-xl font-bold tracking-tight">Content Generator AI</h1>
+                <span class="text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-gray-500">Beta v1.0</span>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 mr-8">
+                    <div id="step1-ind" class="step-indicator active border-b-2 px-2 py-4 text-sm cursor-pointer">1. 파일 분석</div>
+                    <div class="text-gray-300"><i class="fa-solid fa-chevron-right text-xs"></i></div>
+                    <div id="step2-ind" class="step-indicator border-b-2 border-transparent px-2 py-4 text-sm text-gray-400 cursor-pointer">2. 편집 & 미리보기</div>
+                    <div class="text-gray-300"><i class="fa-solid fa-chevron-right text-xs"></i></div>
+                    <div id="step3-ind" class="step-indicator border-b-2 border-transparent px-2 py-4 text-sm text-gray-400 cursor-pointer">3. 내보내기</div>
+                </div>
+                <a href="../index.html" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 transition-colors" title="홈으로">
+                    <i class="fa-solid fa-house"></i>
+                </a>
+                <button id="themeToggle" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 transition-colors">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-hidden relative">
+        
+        <!-- Step 1: File Upload & Analysis -->
+        <div id="step1" class="absolute inset-0 overflow-y-auto p-8 transition-opacity duration-300">
+            <div class="max-w-3xl mx-auto">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl font-bold mb-3">콘텐츠 파일을 업로드하세요</h2>
+                    <p class="text-gray-500 dark:text-gray-400">AI가 파일을 분석하여 제목, 상세페이지, 가격 등을 자동으로 생성합니다.</p>
+                </div>
+
+                <!-- Input Source Tabs -->
+                <div class="tab-group mb-6">
+                    <button id="btnSourceFile" class="active" onclick="setSourceMode('file')">파일/URL 업로드</button>
+                    <button id="btnSourceCache" class="inactive" onclick="setSourceMode('cache')">캐싱된 데이터</button>
+                </div>
+
+                <!-- Mode 1: File Upload -->
+                <div id="sourceFileMode">
+                    <!-- Upload Box -->
+                    <div id="dropzone" class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-2xl p-12 text-center hover:border-primary hover:bg-blue-50 dark:hover:bg-gray-800 transition-all cursor-pointer group mb-8 bg-white dark:bg-darkPanel shadow-sm">
+                        <input type="file" id="fileInput" class="hidden" accept=".pdf,.docx,.txt,.srt">
+                        <div class="w-20 h-20 bg-blue-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-6 group-hover:scale-110 transition-transform text-primary dark:text-blue-400">
+                            <i class="fa-solid fa-cloud-arrow-up text-3xl"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-2">파일을 이곳에 드래그하거나 클릭하세요</h3>
+                        <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">PDF, DOCX, TXT, SRT (최대 50MB)</p>
+                        <button class="bg-primary hover:bg-indigo-700 text-white px-6 py-2.5 rounded-lg font-medium transition-colors shadow-lg shadow-indigo-500/30">
+                            파일 선택하기
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-4 my-6">
+                        <div class="h-px bg-gray-200 dark:bg-gray-700 flex-1"></div>
+                        <span class="text-gray-400 text-sm">또는 URL로 분석</span>
+                        <div class="h-px bg-gray-200 dark:bg-gray-700 flex-1"></div>
+                    </div>
+
+                    <div class="flex gap-2 mb-8">
+                        <div class="relative flex-1">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fa-solid fa-link text-gray-400"></i>
+                            </div>
+                            <input type="text" id="urlInput" placeholder="기존 강의나 전자책 URL을 입력하세요" 
+                                class="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 dark:bg-darkPanel focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition-all">
+                        </div>
+                        <button onclick="startAnalysis('url')" class="px-6 py-3 bg-gray-800 dark:bg-gray-700 text-white rounded-xl hover:bg-gray-900 transition-colors">
+                            URL 분석
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mode 2: Cache Selection -->
+                <div id="sourceCacheMode" class="hidden">
+                    <div class="bg-white dark:bg-darkPanel p-8 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700">
+                        <h3 class="text-lg font-bold mb-4">캐시 데이터 선택</h3>
+                        <div id="cacheSelectorContainer"></div>
+                        <div class="mt-6 text-center">
+                            <button onclick="startAnalysis('cache')" class="px-8 py-3 bg-primary text-white rounded-xl hover:bg-indigo-700 font-bold shadow-lg transition-all transform hover:-translate-y-0.5">
+                                선택한 데이터로 분석 시작
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis Progress Overlay (Hidden by default) -->
+            <div id="analysisOverlay" class="hidden fixed inset-0 bg-white/90 dark:bg-dark/90 z-50 flex flex-col items-center justify-center backdrop-blur-sm">
+                <div class="w-64 mb-4">
+                    <div class="flex justify-between text-sm font-medium mb-1">
+                        <span id="progressText">분석 시작...</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5 dark:bg-gray-700">
+                        <div id="progressBar" class="bg-primary h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="text-center space-y-2 text-gray-600 dark:text-gray-300 text-sm">
+                    <p id="analysisStep1" class="opacity-50"><i class="fa-regular fa-file-lines mr-2"></i> 텍스트 추출 중...</p>
+                    <p id="analysisStep2" class="opacity-50"><i class="fa-solid fa-microchip mr-2"></i> 콘텐츠 구조 분석 중...</p>
+                    <p id="analysisStep3" class="opacity-50"><i class="fa-solid fa-tags mr-2"></i> 키워드 및 태그 생성 중...</p>
+                    <p id="analysisStep4" class="opacity-50"><i class="fa-solid fa-pen-nib mr-2"></i> 상세 설명 작성 중...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Edit & Preview -->
+        <div id="step2" class="absolute inset-0 flex hidden opacity-0 transition-opacity duration-300">
+            <!-- Left: Editor Form -->
+            <div class="w-1/2 overflow-y-auto border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-darkPanel">
+                <div class="p-6 space-y-8">
+                    
+                    <!-- Section 1: Basic Info -->
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-bold flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-indigo-100 text-primary text-xs flex items-center justify-center">1</span>
+                                기본 정보
+                            </h3>
+                            <button onclick="regenerateSection('basic')" class="text-xs text-primary hover:underline flex items-center gap-1">
+                                <i class="fa-solid fa-rotate-right"></i> AI 재생성
+                            </button>
+                        </div>
+                        
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">제목 <span class="text-red-500">*</span></label>
+                                <div class="relative">
+                                    <input type="text" id="titleInput" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 focus:ring-2 focus:ring-primary outline-none">
+                                    <button class="absolute right-2 top-2 text-gray-400 hover:text-primary" title="다른 옵션 보기" onclick="cycleOptions('title')"><i class="fa-solid fa-shuffle"></i></button>
+                                </div>
+                                <div class="mt-1 flex gap-2 text-xs">
+                                    <span class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded cursor-pointer hover:bg-gray-200" onclick="setOption('title', 0)">옵션 1</span>
+                                    <span class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded cursor-pointer hover:bg-gray-200" onclick="setOption('title', 1)">옵션 2</span>
+                                    <span class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded cursor-pointer hover:bg-gray-200" onclick="setOption('title', 2)">옵션 3</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">부제</label>
+                                <input type="text" id="subtitleInput" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 focus:ring-2 focus:ring-primary outline-none">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">카테고리</label>
+                                    <select id="categoryInput" class="w-full p-2 border rounded-lg dark:bg-gray-800 dark:border-gray-600 outline-none">
+                                        <option>프로그래밍</option>
+                                        <option>마케팅</option>
+                                        <option>디자인</option>
+                                        <option>비즈니스</option>
+                                        <option>외국어</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">난이도 (AI 분석)</label>
+                                    <div class="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
+                                        <button class="flex-1 text-xs py-1.5 rounded bg-white dark:bg-gray-600 shadow-sm text-primary font-bold" id="levelInput">입문</button>
+                                        <!-- Visual only for demo -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="border-gray-200 dark:border-gray-700">
+
+                    <!-- Section 2: Price & Tags -->
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-bold flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-indigo-100 text-primary text-xs flex items-center justify-center">2</span>
+                                가격 및 태그
+                            </h3>
+                            <button onclick="regenerateSection('price')" class="text-xs text-primary hover:underline flex items-center gap-1">
+                                <i class="fa-solid fa-rotate-right"></i> AI 추천
+                            </button>
+                        </div>
+
+                        <div class="p-4 bg-blue-50 dark:bg-gray-800 rounded-xl border border-blue-100 dark:border-gray-600">
+                            <div class="text-xs text-gray-500 mb-2 font-bold">AI 가격 제안 (분량/난이도 기반)</div>
+                            <div class="grid grid-cols-3 gap-2 mb-3">
+                                <div onclick="selectPrice('aggressive')" class="price-option cursor-pointer p-2 bg-white dark:bg-gray-700 rounded border border-transparent hover:border-primary text-center transition-all">
+                                    <div class="text-[10px] text-gray-400">공격적</div>
+                                    <div class="font-bold text-sm" id="priceAggressive">₩29,000</div>
+                                </div>
+                                <div onclick="selectPrice('optimal')" class="price-option cursor-pointer p-2 bg-white dark:bg-gray-700 rounded border-2 border-primary text-center relative shadow-sm">
+                                    <div class="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-primary text-white text-[9px] px-1.5 rounded-full">추천</div>
+                                    <div class="text-[10px] text-gray-400">적정</div>
+                                    <div class="font-bold text-sm text-primary" id="priceOptimal">₩49,000</div>
+                                </div>
+                                <div onclick="selectPrice('premium')" class="price-option cursor-pointer p-2 bg-white dark:bg-gray-700 rounded border border-transparent hover:border-primary text-center transition-all">
+                                    <div class="text-[10px] text-gray-400">프리미엄</div>
+                                    <div class="font-bold text-sm" id="pricePremium">₩79,000</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label class="text-sm font-medium min-w-fit">최종 가격:</label>
+                                <input type="number" id="finalPriceInput" class="w-full p-1.5 text-right font-bold border rounded dark:bg-gray-700 dark:border-gray-600" value="49000">
+                                <span class="text-sm">원</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300">해시태그 (SEO 최적화)</label>
+                            <textarea id="tagsInput" rows="2" class="w-full p-2 border rounded-lg text-sm text-blue-600 dark:text-blue-400 dark:bg-gray-800 dark:border-gray-600 outline-none resize-none"></textarea>
+                            <p class="text-xs text-gray-400 mt-1 text-right">추천 태그 15개 자동 생성됨</p>
+                        </div>
+                    </div>
+
+                    <hr class="border-gray-200 dark:border-gray-700">
+
+                    <!-- Section 3: Detailed Description -->
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-bold flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-full bg-indigo-100 text-primary text-xs flex items-center justify-center">3</span>
+                                상세 페이지 내용
+                            </h3>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="border rounded-lg p-3 dark:border-gray-700">
+                                <label class="text-xs font-bold text-gray-500 uppercase block mb-1">Step 1. 문제 제기 (Hook)</label>
+                                <textarea id="descHook" class="w-full text-sm p-2 bg-gray-50 dark:bg-gray-800 rounded outline-none resize-y h-20"></textarea>
+                            </div>
+                            
+                            <div class="border rounded-lg p-3 dark:border-gray-700">
+                                <label class="text-xs font-bold text-gray-500 uppercase block mb-1">Step 2. 솔루션 & 해결책</label>
+                                <textarea id="descSolution" class="w-full text-sm p-2 bg-gray-50 dark:bg-gray-800 rounded outline-none resize-y h-20"></textarea>
+                            </div>
+
+                            <div class="border rounded-lg p-3 dark:border-gray-700">
+                                <label class="text-xs font-bold text-gray-500 uppercase block mb-1">Step 3. 얻을 수 있는 혜택 (Benefits)</label>
+                                <textarea id="descBenefits" class="w-full text-sm p-2 bg-gray-50 dark:bg-gray-800 rounded outline-none resize-y h-24"></textarea>
+                            </div>
+
+                            <div class="border rounded-lg p-3 dark:border-gray-700">
+                                <label class="text-xs font-bold text-gray-500 uppercase block mb-1">Step 4. 추천 대상 (Target)</label>
+                                <textarea id="descTarget" class="w-full text-sm p-2 bg-gray-50 dark:bg-gray-800 rounded outline-none resize-y h-20"></textarea>
+                            </div>
+                            
+                            <div class="border rounded-lg p-3 dark:border-gray-700 bg-indigo-50 dark:bg-gray-800/50 border-indigo-100">
+                                <label class="text-xs font-bold text-indigo-500 uppercase block mb-1">Call To Action</label>
+                                <input type="text" id="descCTA" class="w-full text-sm p-2 bg-white dark:bg-gray-800 rounded outline-none font-bold text-center text-primary">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="h-10"></div> <!-- Spacer -->
+                </div>
+            </div>
+
+            <!-- Right: Real-time Preview -->
+            <div class="w-1/2 bg-gray-100 dark:bg-dark p-8 overflow-y-auto flex justify-center">
+                <div class="w-full max-w-md bg-white dark:bg-darkPanel shadow-2xl rounded-3xl overflow-hidden border border-gray-200 dark:border-gray-700 flex flex-col min-h-[800px]">
+                    <!-- Preview Header (Browser like) -->
+                    <div class="bg-gray-100 dark:bg-gray-800 px-4 py-2 border-b border-gray-200 dark:border-gray-600 flex items-center gap-2">
+                        <div class="flex gap-1.5">
+                            <div class="w-2.5 h-2.5 rounded-full bg-red-400"></div>
+                            <div class="w-2.5 h-2.5 rounded-full bg-yellow-400"></div>
+                            <div class="w-2.5 h-2.5 rounded-full bg-green-400"></div>
+                        </div>
+                        <div class="flex-1 bg-white dark:bg-gray-700 rounded text-[10px] text-center py-0.5 text-gray-400">
+                            preview.page/product/123
+                        </div>
+                    </div>
+                    
+                    <!-- Preview Content -->
+                    <div class="flex-1 overflow-y-auto p-0 relative">
+                        <!-- Thumbnail Area -->
+                        <div class="h-48 bg-gray-200 dark:bg-gray-700 flex items-center justify-center relative group cursor-pointer">
+                            <i class="fa-regular fa-image text-4xl text-gray-400"></i>
+                            <div class="absolute bottom-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded">대표 이미지</div>
+                        </div>
+                        
+                        <div class="p-6">
+                            <div class="text-xs text-primary font-bold mb-1" id="previewCategory">프로그래밍 &gt; 파이썬</div>
+                            <h1 class="text-xl font-bold mb-2 leading-tight" id="previewTitle">제목이 여기에 표시됩니다</h1>
+                            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4" id="previewSubtitle">부제가 여기에 표시됩니다</p>
+                            
+                            <div class="flex items-center gap-2 mb-6">
+                                <span class="text-2xl font-bold text-gray-900 dark:text-white" id="previewPrice">49,000원</span>
+                                <span class="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-bold">N% 적립</span>
+                            </div>
+
+                            <div class="flex gap-2 mb-8">
+                                <button class="flex-1 bg-primary text-white py-3 rounded-lg font-bold shadow-lg shadow-indigo-500/30 text-sm">바로 구매하기</button>
+                                <button class="w-12 border border-gray-300 dark:border-gray-600 rounded-lg flex items-center justify-center"><i class="fa-regular fa-heart"></i></button>
+                            </div>
+
+                            <hr class="my-6 dark:border-gray-700">
+
+                            <!-- Detailed Content Render -->
+                            <div id="previewBody" class="preview-content text-sm text-gray-700 dark:text-gray-300">
+                                <!-- Dynamic Content -->
+                            </div>
+                            
+                            <div class="mt-8 pt-6 border-t border-dashed border-gray-300 dark:border-gray-700">
+                                <div class="flex flex-wrap gap-1" id="previewTags">
+                                    <!-- Tags -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Step 2 Footer Buttons -->
+            <div class="absolute bottom-0 left-0 right-0 bg-white dark:bg-darkPanel border-t border-gray-200 dark:border-gray-700 p-4 flex justify-between items-center z-10">
+                <button onclick="goToStep(1)" class="px-6 py-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
+                    <i class="fa-solid fa-arrow-left mr-2"></i> 이전으로
+                </button>
+                <div class="flex gap-3">
+                    <button class="px-4 py-2 text-sm text-gray-500 border border-gray-300 rounded-lg hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-700">
+                        <i class="fa-regular fa-floppy-disk mr-1"></i> 임시 저장
+                    </button>
+                    <button onclick="goToStep(3)" class="px-8 py-2 bg-primary text-white rounded-lg hover:bg-indigo-700 font-bold shadow-md transition-all transform hover:-translate-y-0.5">
+                        최종 확인 및 내보내기 <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3: Export -->
+        <div id="step3" class="absolute inset-0 hidden opacity-0 transition-opacity duration-300 p-8 overflow-y-auto">
+            <div class="max-w-4xl mx-auto">
+                <div class="text-center mb-10">
+                    <div class="w-16 h-16 bg-green-100 text-green-500 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl animate-bounce">
+                        <i class="fa-solid fa-check"></i>
+                    </div>
+                    <h2 class="text-3xl font-bold mb-2">등록 준비가 완료되었습니다!</h2>
+                    <p class="text-gray-500">생성된 정보를 검토하고 원하는 플랫폼 형식으로 다운로드하세요.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <!-- Quality Score -->
+                    <div class="bg-white dark:bg-darkPanel rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+                        <h3 class="font-bold mb-4 flex justify-between">
+                            <span>콘텐츠 품질 점수</span>
+                            <span class="text-primary text-lg">94점</span>
+                        </h3>
+                        <div class="w-full bg-gray-200 rounded-full h-2.5 mb-4 dark:bg-gray-700">
+                            <div class="bg-gradient-to-r from-blue-500 to-green-500 h-2.5 rounded-full" style="width: 94%"></div>
+                        </div>
+                        <ul class="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                            <li class="flex items-center text-green-500"><i class="fa-solid fa-check-circle mr-2"></i> 필수 항목 15/15 입력 완료</li>
+                            <li class="flex items-center text-green-500"><i class="fa-solid fa-check-circle mr-2"></i> 상세 설명 구조 최적화됨</li>
+                            <li class="flex items-center text-green-500"><i class="fa-solid fa-check-circle mr-2"></i> SEO 태그 15개 포함</li>
+                            <li class="flex items-center text-gray-400"><i class="fa-regular fa-circle mr-2"></i> 메인 이미지가 기본값입니다</li>
+                        </ul>
+                    </div>
+
+                    <!-- SEO Preview -->
+                    <div class="bg-white dark:bg-darkPanel rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+                        <h3 class="font-bold mb-4">검색 노출 미리보기 (SEO)</h3>
+                        <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+                            <div class="text-blue-700 dark:text-blue-400 text-lg hover:underline cursor-pointer truncate mb-1" id="seoTitlePreview">제목이 표시됩니다</div>
+                            <div class="text-green-700 dark:text-green-500 text-xs mb-1">www.myplatform.com/lecture/12345</div>
+                            <div class="text-gray-600 dark:text-gray-400 text-sm line-clamp-2" id="seoDescPreview">
+                                여기에 메인 카피와 상세 설명의 앞부분이 표시되어 검색 사용자의 클릭을 유도합니다...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Export Options -->
+                <div class="bg-white dark:bg-darkPanel rounded-2xl p-8 shadow-lg border border-gray-200 dark:border-gray-700">
+                    <h3 class="font-bold text-lg mb-6">내보내기 옵션</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <button onclick="exportData('json')" class="p-4 border border-gray-200 dark:border-gray-600 rounded-xl hover:border-primary hover:bg-indigo-50 dark:hover:bg-gray-800 transition-all text-center group">
+                            <i class="fa-solid fa-code text-2xl mb-3 text-gray-400 group-hover:text-primary"></i>
+                            <div class="font-bold">JSON</div>
+                            <div class="text-xs text-gray-400">API 연동용</div>
+                        </button>
+                        <button onclick="exportData('html')" class="p-4 border border-gray-200 dark:border-gray-600 rounded-xl hover:border-orange-500 hover:bg-orange-50 dark:hover:bg-gray-800 transition-all text-center group">
+                            <i class="fa-brands fa-html5 text-2xl mb-3 text-gray-400 group-hover:text-orange-500"></i>
+                            <div class="font-bold">HTML</div>
+                            <div class="text-xs text-gray-400">웹 게시용</div>
+                        </button>
+                        <button onclick="exportData('excel')" class="p-4 border border-gray-200 dark:border-gray-600 rounded-xl hover:border-green-500 hover:bg-green-50 dark:hover:bg-gray-800 transition-all text-center group">
+                            <i class="fa-solid fa-file-excel text-2xl mb-3 text-gray-400 group-hover:text-green-500"></i>
+                            <div class="font-bold">Excel</div>
+                            <div class="text-xs text-gray-400">일괄 등록용</div>
+                        </button>
+                        <button onclick="exportData('pdf')" class="p-4 border border-gray-200 dark:border-gray-600 rounded-xl hover:border-red-500 hover:bg-red-50 dark:hover:bg-gray-800 transition-all text-center group">
+                            <i class="fa-solid fa-file-pdf text-2xl mb-3 text-gray-400 group-hover:text-red-500"></i>
+                            <div class="font-bold">PDF</div>
+                            <div class="text-xs text-gray-400">검토/보고용</div>
+                        </button>
+                        <button onclick="exportData('md')" class="p-4 border border-gray-200 dark:border-gray-600 rounded-xl hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-gray-800 transition-all text-center group">
+                            <i class="fa-brands fa-markdown text-2xl mb-3 text-gray-400 group-hover:text-blue-500"></i>
+                            <div class="font-bold">Markdown</div>
+                            <div class="text-xs text-gray-400">문서 편집용</div>
+                        </button>
+                    </div>
+
+                    <div class="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
+                        <h4 class="text-sm font-bold text-gray-500 mb-3 uppercase">플랫폼별 템플릿 복사</h4>
+                        <div class="flex gap-2">
+                            <button onclick="copyTemplate('inflearn')" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded text-sm font-medium">인프런 형식</button>
+                            <button onclick="copyTemplate('class101')" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded text-sm font-medium">클래스101 형식</button>
+                            <button onclick="copyTemplate('kmon')" class="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded text-sm font-medium">크몽 형식</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-center mt-12 mb-8">
+                    <button onclick="location.reload()" class="text-gray-500 hover:text-primary flex items-center gap-2">
+                        <i class="fa-solid fa-rotate-left"></i> 처음부터 다시 만들기
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Scripts -->
+    <script src="shared/api_client.js"></script>
+    <script>
+        // State Management
+        const state = {
+            step: 1,
+            file: null,
+            selectedCacheName: null, // Added
+            data: {
+                title: '',
+                titleOptions: [],
+                subtitle: '',
+                category: '프로그래밍',
+                level: '입문',
+                price: { aggressive: 29000, optimal: 49000, premium: 79000 },
+                tags: [],
+                description: {
+                    hook: '',
+                    solution: '',
+                    benefits: '',
+                    target: '',
+                    cta: ''
+                }
+            }
+        };
+
+        // DOM Elements
+        const elements = {
+            dropzone: document.getElementById('dropzone'),
+            fileInput: document.getElementById('fileInput'),
+            themeToggle: document.getElementById('themeToggle'),
+            inputs: {
+                title: document.getElementById('titleInput'),
+                subtitle: document.getElementById('subtitleInput'),
+                category: document.getElementById('categoryInput'),
+                finalPrice: document.getElementById('finalPriceInput'),
+                tags: document.getElementById('tagsInput'),
+                desc: {
+                    hook: document.getElementById('descHook'),
+                    solution: document.getElementById('descSolution'),
+                    benefits: document.getElementById('descBenefits'),
+                    target: document.getElementById('descTarget'),
+                    cta: document.getElementById('descCTA')
+                }
+            },
+            previews: {
+                title: document.getElementById('previewTitle'),
+                subtitle: document.getElementById('previewSubtitle'),
+                category: document.getElementById('previewCategory'),
+                price: document.getElementById('previewPrice'),
+                body: document.getElementById('previewBody'),
+                tags: document.getElementById('previewTags'),
+                seoTitle: document.getElementById('seoTitlePreview'),
+                seoDesc: document.getElementById('seoDescPreview')
+            }
+        };
+
+        // --- Event Listeners ---
+
+        // Theme Toggle
+        elements.themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            const icon = elements.themeToggle.querySelector('i');
+            if (document.documentElement.classList.contains('dark')) {
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            } else {
+                icon.classList.remove('fa-sun');
+                icon.classList.add('fa-moon');
+            }
+        });
+
+        // File Upload
+        elements.dropzone.addEventListener('click', () => elements.fileInput.click());
+        elements.dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            elements.dropzone.classList.add('border-primary', 'bg-blue-50', 'dark:bg-gray-800');
+        });
+        elements.dropzone.addEventListener('dragleave', () => {
+            elements.dropzone.classList.remove('border-primary', 'bg-blue-50', 'dark:bg-gray-800');
+        });
+        elements.dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            elements.dropzone.classList.remove('border-primary', 'bg-blue-50', 'dark:bg-gray-800');
+            if (e.dataTransfer.files.length) startAnalysis(e.dataTransfer.files[0]);
+        });
+        elements.fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) startAnalysis(e.target.files[0]);
+        });
+
+        // Live Preview binding
+        const bindInput = (input, callback) => {
+            input.addEventListener('input', () => {
+                callback(input.value);
+                updatePreview();
+            });
+        };
+
+        bindInput(elements.inputs.title, (v) => state.data.title = v);
+        bindInput(elements.inputs.subtitle, (v) => state.data.subtitle = v);
+        bindInput(elements.inputs.finalPrice, (v) => {/* handled in updatePreview */});
+        bindInput(elements.inputs.tags, (v) => state.data.tags = v.split('#').filter(t => t.trim()).map(t => t.trim()));
+        
+        // Bind description fields
+        Object.keys(elements.inputs.desc).forEach(key => {
+            bindInput(elements.inputs.desc[key], (v) => state.data.description[key] = v);
+        });
+
+
+        // --- Logic Functions ---
+
+        function setSourceMode(mode) {
+            const fileMode = document.getElementById('sourceFileMode');
+            const cacheMode = document.getElementById('sourceCacheMode');
+            const btnFile = document.getElementById('btnSourceFile');
+            const btnCache = document.getElementById('btnSourceCache');
+
+            if (mode === 'file') {
+                fileMode.classList.remove('hidden');
+                cacheMode.classList.add('hidden');
+                btnFile.classList.add('active');
+                btnFile.classList.remove('inactive');
+                btnCache.classList.remove('active');
+                btnCache.classList.add('inactive');
+                state.selectedCacheName = null;
+            } else {
+                fileMode.classList.add('hidden');
+                cacheMode.classList.remove('hidden');
+                btnFile.classList.remove('active');
+                btnFile.classList.add('inactive');
+                btnCache.classList.add('active');
+                btnCache.classList.remove('inactive');
+                
+                // Initialize shared API client if needed (it is initialized in api_client.js)
+                // Just use the global instance
+                if(window.aiClient) {
+                    window.aiClient.renderCacheSelector('cacheSelectorContainer', (val) => {
+                        state.selectedCacheName = val;
+                    });
+                }
+            }
+        }
+
+        function goToStep(stepNumber) {
+            // Hide all steps
+            document.getElementById('step1').classList.add('hidden', 'opacity-0');
+            document.getElementById('step2').classList.add('hidden', 'opacity-0');
+            document.getElementById('step3').classList.add('hidden', 'opacity-0');
+            document.getElementById('step1').classList.remove('flex');
+            document.getElementById('step2').classList.remove('flex');
+
+            // Show target step
+            const target = document.getElementById(`step${stepNumber}`);
+            target.classList.remove('hidden');
+            if(stepNumber === 2) target.classList.add('flex'); // Split view needs flex
+            
+            // Trigger reflow for transition
+            void target.offsetWidth;
+            target.classList.remove('opacity-0');
+
+            // Update Header Indicators
+            document.querySelectorAll('.step-indicator').forEach((el, idx) => {
+                if (idx + 1 === stepNumber) {
+                    el.classList.add('active');
+                    el.classList.remove('completed');
+                } else if (idx + 1 < stepNumber) {
+                    el.classList.remove('active');
+                    el.classList.add('completed');
+                } else {
+                    el.classList.remove('active', 'completed');
+                }
+            });
+
+            state.step = stepNumber;
+        }
+
+        async function startAnalysis(fileOrType) {
+            // Validate Cache Mode
+            if (fileOrType === 'cache') {
+                if (!state.selectedCacheName) {
+                    alert('분석할 캐시 데이터를 선택해주세요.');
+                    return;
+                }
+            }
+
+            const overlay = document.getElementById('analysisOverlay');
+            const pBar = document.getElementById('progressBar');
+            const pText = document.getElementById('progressPercent');
+            const pStatus = document.getElementById('progressText');
+            
+            overlay.classList.remove('hidden');
+            
+            // Mock file info
+            let fileName = "Content Analysis";
+            if (fileOrType instanceof File) fileName = fileOrType.name;
+            else if (fileOrType === 'url') fileName = "URL Content";
+            else if (fileOrType === 'cache') fileName = "Cached Data";
+            
+            let keywords = ['파이썬', '자동화', '코딩', '데이터', '엑셀']; // Default mock keywords
+            
+            // Simulate Analysis Progress
+            const steps = [
+                { p: 20, t: "텍스트 추출 완료", id: "analysisStep1" },
+                { p: 50, t: "구조 분석 완료 (난이도: 입문)", id: "analysisStep2" },
+                { p: 75, t: "키워드 추출 완료", id: "analysisStep3" },
+                { p: 100, t: "상세 페이지 생성 완료", id: "analysisStep4" }
+            ];
+
+            for (const step of steps) {
+                await new Promise(r => setTimeout(r, 800)); // Simulate delay
+                pBar.style.width = `${step.p}%`;
+                pText.innerText = `${step.p}%`;
+                pStatus.innerText = step.t;
+                document.getElementById(step.id).classList.remove('opacity-50');
+                document.getElementById(step.id).classList.add('text-primary', 'font-bold');
+            }
+
+            // Real Analysis using Cache (if selected) or Mock
+            if (fileOrType === 'cache' && window.aiClient) {
+                // Here we would normally call an AI generation to analyze the cached content
+                // For this demo, we'll assume the analysis is done and generate mock data
+                // In a real scenario:
+                // const analysis = await aiClient.generate("Analyze this content...", "", state.selectedCacheName);
+            }
+
+            // Generate Mock Data based on filename/random
+            generateMockData(fileName);
+            
+            await new Promise(r => setTimeout(r, 500));
+            overlay.classList.add('hidden');
+            goToStep(2);
+        }
+
+        function generateMockData(seed) {
+            // Simulated AI Generation Logic
+            const subjects = ["파이썬", "주식투자", "영어회화", "디지털드로잉", "글쓰기"];
+            // Pick a subject based on seed or random if generic
+            const subject = subjects[Math.floor(Math.random() * subjects.length)];
+            
+            state.data.category = subject === "파이썬" ? "프로그래밍 > 파이썬" : "자기계발 > " + subject;
+            
+            // Generate Titles
+            state.data.titleOptions = [
+                `왕초보도 가능한 ${subject} 마스터 클래스`,
+                `7일 만에 끝내는 실전 ${subject} 비법`,
+                `직장인을 위한 퇴근 후 ${subject} 완전 정복`
+            ];
+            state.data.title = state.data.titleOptions[0];
+            state.data.subtitle = `이론은 최소화하고 실습으로 배우는 100% 현장 노하우`;
+
+            // Prices
+            state.data.price = {
+                aggressive: 29000,
+                optimal: 49000,
+                premium: 79000
+            };
+
+            // Tags
+            state.data.tags = [`#${subject}`, `#초보탈출`, `#자기계발`, `#직장인`, `#취미`, `#재테크`, `#실무강의`, `#온라인클래스`];
+
+            // Descriptions (Templates)
+            state.data.description = {
+                hook: "아직도 시작을 망설이고 계신가요?\n남들은 이미 배우고 앞서나가고 있습니다.\n더 이상 미루지 마세요.",
+                solution: `${subject}의 A부터 Z까지 떠먹여 드립니다.\n어려운 용어 없이, 누구나 이해할 수 있는 언어로 설명합니다.\n하루 30분이면 충분합니다.`,
+                benefits: "✅ 평생 소장 가능한 강의 자료 제공\n✅ 강사가 직접 답변하는 Q&A 게시판 이용권\n✅ 실무에 바로 쓰는 템플릿 5종 증정",
+                target: "👉 관련 지식이 전혀 없는 입문자\n👉 단기간에 성과를 내고 싶은 분\n👉 독학하다가 포기하신 분",
+                cta: "지금 시작하고 인생을 바꾸세요! (선착순 할인 중)"
+            };
+
+            // Populate Form
+            elements.inputs.title.value = state.data.title;
+            elements.inputs.subtitle.value = state.data.subtitle;
+            elements.inputs.category.value = state.data.category.split(' > ')[0]; // rough map
+            document.getElementById('priceAggressive').innerText = `₩${state.data.price.aggressive.toLocaleString()}`;
+            document.getElementById('priceOptimal').innerText = `₩${state.data.price.optimal.toLocaleString()}`;
+            document.getElementById('pricePremium').innerText = `₩${state.data.price.premium.toLocaleString()}`;
+            elements.inputs.finalPrice.value = state.data.price.optimal;
+            elements.inputs.tags.value = state.data.tags.join(' ');
+            
+            Object.keys(state.data.description).forEach(key => {
+                elements.inputs.desc[key].value = state.data.description[key];
+            });
+
+            updatePreview();
+        }
+
+        function updatePreview() {
+            // Basic Info
+            elements.previews.title.innerText = elements.inputs.title.value;
+            elements.previews.subtitle.innerText = elements.inputs.subtitle.value;
+            elements.previews.category.innerText = state.data.category;
+            
+            // Price
+            const p = parseInt(elements.inputs.finalPrice.value) || 0;
+            elements.previews.price.innerText = `${p.toLocaleString()}원`;
+
+            // Body Construction (Rich HTML structure from fields)
+            const d = state.data.description;
+            let html = '';
+            
+            if(d.hook) html += `
+                <div class="mb-6 p-4 bg-red-50 dark:bg-red-900/20 rounded-lg border-l-4 border-red-400">
+                    <h2 class="text-lg font-bold text-red-600 dark:text-red-400 mt-0">🤔 이런 고민 있으신가요?</h2>
+                    <p class="whitespace-pre-line">${d.hook}</p>
+                </div>`;
+            
+            if(d.solution) html += `<h2>✨ 명쾌한 해결책</h2><p class="whitespace-pre-line">${d.solution}</p>`;
+            
+            if(d.benefits) html += `
+                <h2>🎁 수강 혜택</h2>
+                <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+                    <p class="whitespace-pre-line">${d.benefits}</p>
+                </div>`;
+                
+            if(d.target) html += `<h2>🎯 추천 대상</h2><p class="whitespace-pre-line">${d.target}</p>`;
+            
+            if(d.cta) html += `
+                <div class="mt-8 text-center">
+                    <p class="text-xl font-bold text-primary mb-2">${d.cta}</p>
+                </div>`;
+
+            elements.previews.body.innerHTML = html;
+
+            // Tags
+            elements.previews.tags.innerHTML = elements.inputs.tags.value.split(' ')
+                .filter(t => t.trim())
+                .map(t => `<span class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-full text-xs text-gray-600 dark:text-gray-300">${t}</span>`)
+                .join('');
+
+            // SEO Preview
+            elements.previews.seoTitle.innerText = `${elements.inputs.title.value} | 마이플랫폼`;
+            elements.previews.seoDesc.innerText = d.hook.replace(/\n/g, ' ').substring(0, 100) + "...";
+        }
+
+        // --- Helper Functions ---
+
+        function setOption(field, idx) {
+            if(field === 'title') {
+                elements.inputs.title.value = state.data.titleOptions[idx];
+                state.data.title = state.data.titleOptions[idx];
+                updatePreview();
+            }
+        }
+
+        function cycleOptions(field) {
+            if(field === 'title') {
+                const current = elements.inputs.title.value;
+                const idx = state.data.titleOptions.indexOf(current);
+                const nextIdx = (idx + 1) % state.data.titleOptions.length;
+                setOption('title', nextIdx);
+            }
+        }
+
+        function selectPrice(type) {
+            elements.inputs.finalPrice.value = state.data.price[type];
+            // Visual selection state
+            document.querySelectorAll('.price-option').forEach(el => el.classList.remove('ring-2', 'ring-primary'));
+            // In a real app, I'd ID the divs to add the ring class, skipping for this demo brevity
+            updatePreview();
+        }
+
+        function regenerateSection(section) {
+            const btn = event.target.closest('button');
+            const icon = btn.querySelector('i');
+            icon.classList.add('fa-spin');
+            
+            setTimeout(() => {
+                icon.classList.remove('fa-spin');
+                if(section === 'basic') {
+                    // Randomly shuffle subtitle
+                    const subtitles = [
+                        "아무것도 몰라도 시작할 수 있는 가장 쉬운 입문서",
+                        "실무자가 알려주는 핵심 노하우 대방출",
+                        "이론부터 실전까지 한 번에 끝내는 올인원 패키지"
+                    ];
+                    elements.inputs.subtitle.value = subtitles[Math.floor(Math.random() * subtitles.length)];
+                } else if(section === 'price') {
+                     // Slightly vary prices
+                     const variance = (Math.random() * 0.2) + 0.9; // 0.9 ~ 1.1
+                     elements.inputs.finalPrice.value = Math.round((state.data.price.optimal * variance)/100)*100;
+                }
+                updatePreview();
+            }, 800);
+        }
+
+        function exportData(format) {
+            const data = {
+                metadata: {
+                    generatedAt: new Date().toISOString(),
+                    tool: "Content Generator AI"
+                },
+                product: {
+                    title: elements.inputs.title.value,
+                    subtitle: elements.inputs.subtitle.value,
+                    price: elements.inputs.finalPrice.value,
+                    category: elements.inputs.category.value,
+                    tags: elements.inputs.tags.value.split(' '),
+                    descriptionHtml: elements.previews.body.innerHTML
+                }
+            };
+
+            let content, mimeType, extension;
+
+            if (format === 'json') {
+                content = JSON.stringify(data, null, 2);
+                mimeType = 'application/json';
+                extension = 'json';
+            } else if (format === 'html') {
+                content = `<!DOCTYPE html><html><head><title>${data.product.title}</title></head><body>${data.product.descriptionHtml}</body></html>`;
+                mimeType = 'text/html';
+                extension = 'html';
+            } else if (format === 'excel') {
+                 // Mock CSV for Excel
+                 content = `Title,Subtitle,Price,Category,Tags\n"${data.product.title}","${data.product.subtitle}",${data.product.price},"${data.product.category}","${data.product.tags.join(',')}"`;
+                 mimeType = 'text/csv';
+                 extension = 'csv';
+            } else if (format === 'md') {
+                content = `# ${data.product.title}\n\n`;
+                content += `> ${data.product.subtitle}\n\n`;
+                content += `**Category:** ${data.product.category}\n`;
+                content += `**Price:** ${data.product.price}원\n`;
+                content += `**Tags:** ${data.product.tags.join(', ')}\n\n`;
+                content += `---\n\n`;
+                // Convert HTML description to simple text or keep HTML if MD supports it, usually simple text is preferred for clean MD
+                // Here we just use the innerText of the preview body
+                content += document.getElementById('previewBody').innerText;
+                mimeType = 'text/markdown';
+                extension = 'md';
+            } else {
+                alert('PDF 내보내기는 서버 기능이 필요하여 데모에서는 제외되었습니다. (인쇄 기능을 사용하세요)');
+                window.print();
+                return;
+            }
+
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `product_export.${extension}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+        
+        function copyTemplate(platform) {
+            // In a real app, this would format the description according to platform rules
+            const text = elements.previews.body.innerHTML;
+            navigator.clipboard.writeText(text).then(() => {
+                alert(`${platform} 형식으로 클립보드에 복사되었습니다!`);
+            });
+        }
+
+    </script>
+</body>
+</html>

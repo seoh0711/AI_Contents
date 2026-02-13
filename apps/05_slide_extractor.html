@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>발표 노트 자동 생성기</title>
+    <link rel="stylesheet" href="shared/common.css">
+    <style>
+        .slide-card {
+            display: flex;
+            background: white;
+            border: 1px solid #e5e7eb;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        /* ... existing styles ... */
+        .tab-group { display: flex; gap: 5px; margin-bottom: 10px; }
+        .tab-group .btn { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+        .tab-group .btn.active { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+        .btn-sm { padding: 5px 10px; font-size: 0.85em; }
+        .slide-thumbnail {
+            width: 200px;
+            background: #334155;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            padding: 20px;
+            text-align: center;
+        }
+        .slide-content {
+            flex: 1;
+            padding: 20px;
+        }
+        .script-text {
+            background: #f8fafc;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🖥️ 발표 노트 자동 생성기</h1>
+            <a href="../index.html" class="btn btn-secondary">🏠 홈으로</a>
+        </header>
+
+        <div class="card">
+            <div class="form-group">
+                <label>입력 소스</label>
+                <div class="tab-group">
+                    <button class="btn btn-sm active" id="btnSourceText" onclick="setSourceMode('text')">직접 입력/파일</button>
+                    <button class="btn btn-sm btn-outline" id="btnSourceCache" onclick="setSourceMode('cache')">캐싱된 데이터</button>
+                </div>
+
+                <div id="sourceTextMode">
+                    <div class="file-upload-container" style="margin-bottom: 10px;">
+                        <label for="fileInput" class="btn btn-secondary" style="cursor: pointer; display: inline-block;">
+                            📂 텍스트 파일 업로드
+                        </label>
+                        <input type="file" id="fileInput" multiple accept=".txt,.md,.srt,.vtt,.csv,.json,.html" style="display: none;" onchange="handleFiles()">
+                        <span id="fileCount" style="margin-left: 10px; font-size: 0.9em; color: #666;"></span>
+                    </div>
+                <textarea id="inputScript" placeholder="강의 전체 내용을 입력하면 슬라이드 단위로 나눕니다..."></textarea>
+                </div>
+
+                <div id="sourceCacheMode" style="display: none;">
+                    <div id="cacheSelectorContainer"></div>
+                    <div style="font-size: 0.9em; color: #666; margin-top: 5px;">
+                        * 01번 도구 등에서 저장한 캐시 데이터를 불러와 분석합니다.
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>예상 슬라이드 수 (AI 가이드용)</label>
+                <input type="number" id="slideCount" value="5" min="1" max="50">
+            </div>
+            <button class="btn btn-primary" onclick="generateNotes()">슬라이드 노트 추출</button>
+        </div>
+
+        <div id="loading" class="loading">
+            AI가 내용을 분석하여 슬라이드별 발표 노트를 구성 중입니다... 📊
+        </div>
+
+        <div id="resultSection" class="hidden">
+            <div style="display: flex; gap: 10px; margin-bottom: 20px; justify-content: flex-end;">
+                <button class="btn btn-outline" onclick="saveResult('md')">Markdown 저장</button>
+                <button class="btn btn-outline" onclick="saveResult('json')">JSON 저장</button>
+            </div>
+            <div id="slidesContainer"></div>
+        </div>
+    </div>
+
+    <script src="shared/api_client.js"></script>
+    <script src="shared/theme.js"></script>
+    <script>
+        async function handleFiles() {
+            const fileInput = document.getElementById('fileInput');
+            const textarea = document.getElementById('inputScript');
+            const fileCountSpan = document.getElementById('fileCount');
+            const files = fileInput.files;
+
+            if (files.length === 0) {
+                fileCountSpan.textContent = '';
+                return;
+            }
+
+            fileCountSpan.textContent = `${files.length}개 파일 선택됨`;
+            
+            let combinedContent = textarea.value ? textarea.value + '\n\n' : '';
+            
+            for (let i = 0; i < files.length; i++) {
+                try {
+                    const text = await readFileAsText(files[i]);
+                    combinedContent += `--- 파일: ${files[i].name} ---\n${text}\n\n`;
+                } catch (err) {
+                    console.error(`파일 읽기 실패 (${files[i].name}):`, err);
+                    alert(`파일 '${files[i].name}'을(를) 읽는 중 오류가 발생했습니다.`);
+                }
+            }
+
+            textarea.value = combinedContent;
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(e);
+                reader.readAsText(file);
+            });
+        }
+
+        let generatedSlides = [];
+        let selectedCacheName = null;
+
+        function setSourceMode(mode) {
+            if (mode === 'text') {
+                document.getElementById('sourceTextMode').style.display = 'block';
+                document.getElementById('sourceCacheMode').style.display = 'none';
+                document.getElementById('btnSourceText').classList.add('active');
+                document.getElementById('btnSourceText').classList.remove('btn-outline');
+                document.getElementById('btnSourceCache').classList.remove('active');
+                document.getElementById('btnSourceCache').classList.add('btn-outline');
+                selectedCacheName = null;
+            } else {
+                document.getElementById('sourceTextMode').style.display = 'none';
+                document.getElementById('sourceCacheMode').style.display = 'block';
+                document.getElementById('btnSourceText').classList.remove('active');
+                document.getElementById('btnSourceText').classList.add('btn-outline');
+                document.getElementById('btnSourceCache').classList.add('active');
+                document.getElementById('btnSourceCache').classList.remove('btn-outline');
+                
+                aiClient.renderCacheSelector('cacheSelectorContainer', (val) => {
+                    selectedCacheName = val;
+                });
+            }
+        }
+
+        async function generateNotes() {
+            let input = '';
+            if (!selectedCacheName) {
+                input = document.getElementById('inputScript').value;
+                if (!input.trim()) return alert('내용을 입력해주세요.');
+            }
+            
+            const count = document.getElementById('slideCount').value;
+
+            const systemPrompt = `당신은 프레젠테이션 전문가입니다. 입력된 텍스트를 약 ${count}장의 슬라이드로 구성하고, 각 슬라이드에 맞는 발표 대본과 핵심 메시지를 추출해주세요. 모든 텍스트는 한국어로 작성해주세요.
+            
+            응답 형식(JSON Array):
+            [
+                {
+                    "slide_number": 1,
+                    "title": "슬라이드 제목",
+                    "visual_concept": "슬라이드에 들어갈 시각적 요소 묘사 (예: 성장하는 그래프 이미지)",
+                    "key_message": "이 장표의 핵심 한 줄",
+                    "script": "발표자가 말할 구어체 대본"
+                }
+            ]
+            `;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('slidesContainer').innerHTML = '';
+
+            try {
+                let result = await aiClient.generate(systemPrompt, input, selectedCacheName);
+                result = result.replace(/```json/g, '').replace(/```/g, '').trim();
+                
+                const slides = JSON.parse(result);
+                generatedSlides = slides;
+                
+                const container = document.getElementById('slidesContainer');
+                slides.forEach(slide => {
+                    container.innerHTML += `
+                        <div class="slide-card">
+                            <div class="slide-thumbnail">
+                                <div style="font-size: 2em; font-weight: bold;">#${slide.slide_number}</div>
+                                <div style="margin-top: 10px; font-size: 0.8em;">${slide.title}</div>
+                            </div>
+                            <div class="slide-content">
+                                <h3>${slide.title}</h3>
+                                <p><strong>👀 시각 컨셉:</strong> ${slide.visual_concept}</p>
+                                <p><strong>🔑 핵심 메시지:</strong> ${slide.key_message}</p>
+                                <div class="script-text">
+                                    <strong>🗣️ 스크립트:</strong><br>
+                                    ${slide.script}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                document.getElementById('resultSection').classList.remove('hidden');
+            } catch (error) {
+                console.error(error);
+                alert('생성 중 오류 발생: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function saveResult(format) {
+            if (!generatedSlides || generatedSlides.length === 0) {
+                alert('저장할 결과가 없습니다.');
+                return;
+            }
+
+            let content, filename;
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+
+            if (format === 'json') {
+                content = JSON.stringify(generatedSlides, null, 2);
+                filename = `slides_${timestamp}.json`;
+            } else if (format === 'md') {
+                content = `# 발표 노트\n\n`;
+                content += generatedSlides.map(s => {
+                    return `## Slide ${s.slide_number}: ${s.title}\n\n` +
+                           `**Visual Concept:** ${s.visual_concept}\n\n` +
+                           `**Key Message:** ${s.key_message}\n\n` +
+                           `**Script:**\n${s.script}`;
+                }).join('\n\n---\n\n');
+                filename = `slides_${timestamp}.md`;
+            }
+
+            const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/markdown' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>

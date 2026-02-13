@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>학습자용 필기 노트 자동 생성</title>
+    <link rel="stylesheet" href="shared/common.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .note-page {
+            background: white;
+            padding: 40px;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            max-width: 210mm; /* A4 width */
+            margin: 0 auto;
+            min-height: 297mm;
+        }
+        /* ... existing styles ... */
+        .tab-group { display: flex; gap: 5px; margin-bottom: 10px; }
+        .tab-group .btn { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+        .tab-group .btn.active { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+        .btn-sm { padding: 5px 10px; font-size: 0.85em; }
+
+        .note-section {
+            margin-bottom: 30px;
+        }
+        .note-title {
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .fill-blank {
+            border-bottom: 1px solid #333;
+            display: inline-block;
+            width: 100px;
+            text-align: center;
+            color: #ccc;
+        }
+        .checkbox-list div {
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .checkbox-box {
+            width: 16px;
+            height: 16px;
+            border: 1px solid #333;
+            display: inline-block;
+        }
+        @media print {
+            body { background: white; padding: 0; }
+            .container > header, .card, .loading, .btn { display: none; }
+            .note-page { box-shadow: none; border: none; width: 100%; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📓 강의 노트 템플릿 생성기</h1>
+            <div class="header-controls">
+                <a href="../index.html" class="icon-btn" title="홈으로">
+                    <i class="fa-solid fa-house"></i>
+                </a>
+                <button id="themeToggle" class="icon-btn" title="테마 변경">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-outline" onclick="saveAsMarkdown()">💾 MD 저장</button>
+                <button class="btn btn-outline" onclick="saveAsJSON()">💾 JSON 저장</button>
+                <button class="btn btn-outline" onclick="window.print()">🖨️ 인쇄/PDF 저장</button>
+            </div>
+        </header>
+
+        <div class="card">
+            <div class="form-group">
+                <label>입력 소스</label>
+                <div class="tab-group">
+                    <button class="btn btn-sm active" id="btnSourceText" onclick="setSourceMode('text')">직접 입력/파일</button>
+                    <button class="btn btn-sm btn-outline" id="btnSourceCache" onclick="setSourceMode('cache')">캐싱된 데이터</button>
+                </div>
+
+                <div id="sourceTextMode">
+                    <div class="form-group">
+                        <label>강의 노트 파일 업로드 (여러 파일 선택 가능)</label>
+                        <input type="file" id="fileInput" multiple accept=".txt,.md,.vtt,.srt,.csv" style="display: block; width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 10px;">
+                    </div>
+                    <div class="form-group">
+                        <label>또는 텍스트 직접 입력</label>
+                        <textarea id="inputScript" placeholder="강의 내용을 입력하세요..."></textarea>
+                    </div>
+                </div>
+
+                <div id="sourceCacheMode" style="display: none;">
+                    <div id="cacheSelectorContainer"></div>
+                    <div style="font-size: 0.9em; color: #666; margin-top: 5px;">
+                        * 01번 도구 등에서 저장한 캐시 데이터를 불러와 분석합니다.
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="generateNote()">노트 템플릿 생성</button>
+        </div>
+
+        <div id="loading" class="loading">
+            AI가 문서를 분석하여 강의 노트를 생성하고 있습니다... ✍️
+            <div id="loadingStatus" style="font-size: 0.9em; margin-top: 10px; color: #666;"></div>
+        </div>
+
+        <div id="resultContainer"></div>
+    </div>
+
+    <script src="shared/api_client.js"></script>
+    <script src="shared/theme.js"></script>
+    <script>
+        let selectedCacheName = null;
+
+        function setSourceMode(mode) {
+            if (mode === 'text') {
+                document.getElementById('sourceTextMode').style.display = 'block';
+                document.getElementById('sourceCacheMode').style.display = 'none';
+                document.getElementById('btnSourceText').classList.add('active');
+                document.getElementById('btnSourceText').classList.remove('btn-outline');
+                document.getElementById('btnSourceCache').classList.remove('active');
+                document.getElementById('btnSourceCache').classList.add('btn-outline');
+                selectedCacheName = null;
+            } else {
+                document.getElementById('sourceTextMode').style.display = 'none';
+                document.getElementById('sourceCacheMode').style.display = 'block';
+                document.getElementById('btnSourceText').classList.remove('active');
+                document.getElementById('btnSourceText').classList.add('btn-outline');
+                document.getElementById('btnSourceCache').classList.add('active');
+                document.getElementById('btnSourceCache').classList.remove('btn-outline');
+                
+                aiClient.renderCacheSelector('cacheSelectorContainer', (val) => {
+                    selectedCacheName = val;
+                });
+            }
+        }
+
+        async function generateNote() {
+            const fileInput = document.getElementById('fileInput');
+            const textInput = document.getElementById('inputScript').value;
+            const resultContainer = document.getElementById('resultContainer');
+            const loading = document.getElementById('loading');
+            const loadingStatus = document.getElementById('loadingStatus');
+
+            const files = fileInput.files;
+
+            let inputs = [];
+
+            if (selectedCacheName) {
+                const caches = aiClient.getCachedList();
+                if (Array.isArray(selectedCacheName)) {
+                    for (const cacheName of selectedCacheName) {
+                        const cacheInfo = caches.find(c => c.name === cacheName);
+                        // displayName에서 문서 번호 추출 (예: collect_9781835888162-video1.txt_{cached} -> video1)
+                        let displayName = cacheInfo ? cacheInfo.displayName : 'Cached Data';
+                        // _cached 제거
+                        displayName = displayName.replace(/_{cached}$/, '');
+                        // 파일명에서 문서 번호 추출 시도 (video1, video2 등)
+                        const videoMatch = displayName.match(/video\d+/i);
+                        if (videoMatch) {
+                            displayName = videoMatch[0]; // video1
+                        } else {
+                            // 파일 확장자 제거하고 파일명만 사용
+                            displayName = displayName.replace(/\.[^.]*$/, '').replace(/^.*[\/\\]/, '');
+                        }
+                        inputs.push({ type: 'cache', name: displayName, content: '', cacheName: cacheName });
+                    }
+                } else {
+                    const cacheInfo = caches.find(c => c.name === selectedCacheName);
+                    let displayName = cacheInfo ? cacheInfo.displayName : 'Cached Data';
+                    // _cached 제거
+                    displayName = displayName.replace(/_{cached}$/, '');
+                    // 파일명에서 문서 번호 추출 시도
+                    const videoMatch = displayName.match(/video\d+/i);
+                    if (videoMatch) {
+                        displayName = videoMatch[0];
+                    } else {
+                        // 파일 확장자 제거하고 파일명만 사용
+                        displayName = displayName.replace(/\.[^.]*$/, '').replace(/^.*[\/\\]/, '');
+                    }
+                    inputs.push({ type: 'cache', name: displayName, content: '', cacheName: selectedCacheName }); 
+                }
+            } else {
+                if (files.length === 0 && !textInput.trim()) {
+                    return alert('파일을 업로드하거나 내용을 입력해주세요.');
+                }
+                // 1. 파일 처리
+                if (files.length > 0) {
+                    for (let i = 0; i < files.length; i++) {
+                        try {
+                            const text = await readFile(files[i]);
+                            inputs.push({ type: 'file', name: files[i].name, content: text });
+                        } catch (e) {
+                            console.error(e);
+                            alert(`파일 읽기 실패: ${files[i].name}`);
+                        }
+                    }
+                }
+                // 2. 텍스트 입력 처리
+                if (textInput.trim()) {
+                    inputs.push({ type: 'text', name: '직접 입력한 내용', content: textInput });
+                }
+            }
+
+            // 초기화
+            resultContainer.innerHTML = '';
+            loading.style.display = 'block';
+            loadingStatus.textContent = '준비 중...';
+
+            const systemPrompt = `당신은 교육 자료 제작자입니다. 강의 내용을 바탕으로 학습자가 필기하며 공부할 수 있는 '빈칸 채우기' 형태의 강의 노트 HTML을 작성해주세요. 모든 내용은 한국어로 작성해주세요.
+            
+            다음 HTML 구조를 사용하여 응답해주세요 (html, head, body 태그 제외, div.note-page 내부 내용만):
+            
+            1. 강의 제목 및 날짜 기입란 (제목은 문서 내용에 맞게 자동 생성)
+            2. [핵심 개념 섹션]: 중요 문장에서 핵심 키워드를 빈칸(________)으로 처리
+            3. [주요 내용 요약]: 불릿 포인트로 정리
+            4. [이해도 체크]: 3-4개의 체크박스 질문
+            5. [메모]: 넓은 여백 공간
+            
+            스타일은 깔끔하게, 인라인 CSS 사용 가능.
+            응답은 오직 HTML 코드만 출력하세요. 마크다운 코드 블록(\`\`\`)을 사용하지 마세요.
+            `;
+
+            // 순차적 생성 (API 속도 제한 고려 및 UI 업데이트)
+            for (let i = 0; i < inputs.length; i++) {
+                const item = inputs[i];
+                loadingStatus.textContent = `[${i + 1}/${inputs.length}] '${item.name}' 처리 중...`;
+                
+                try {
+                    // 결과 래퍼 생성
+                    const resultWrapper = document.createElement('div');
+                    resultWrapper.className = 'note-section-wrapper';
+                    resultWrapper.style.marginBottom = '50px';
+                    
+                    // 파일명 헤더 (인쇄 시에는 숨길 수도 있음, 여기서는 표시)
+                    const headerHTML = `<h3 class="file-header" style="text-align:center; color:#666; margin-bottom:20px; border-top:1px dashed #ccc; padding-top:20px;">📄 문서: ${item.name}</h3>`;
+                    
+                    // generate 호출 시 selectedCacheName 전달
+                    // selectedCacheName이 있으면 item.content가 비어있어도 무시됨
+                    let result;
+                    if (item.type === 'cache') {
+                         result = await aiClient.generate(systemPrompt, item.content, item.cacheName);
+                    } else {
+                         result = await aiClient.generate(systemPrompt, item.content);
+                    }
+                    
+                    // Remove Markdown code blocks if present (Double check)
+                    result = result.replace(/```html/g, '').replace(/```/g, '');
+
+                    resultWrapper.innerHTML = headerHTML + `<div class="note-page">${result}</div>`;
+                    resultContainer.appendChild(resultWrapper);
+
+                } catch (error) {
+                    console.error(error);
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'card';
+                    errorDiv.style.borderColor = 'red';
+                    errorDiv.innerHTML = `<h3>⚠️ 오류 발생: ${item.name}</h3><p>${error.message}</p>`;
+                    resultContainer.appendChild(errorDiv);
+                }
+            }
+
+            loading.style.display = 'none';
+        }
+
+        function saveAsJSON() {
+            const wrappers = document.querySelectorAll('.note-section-wrapper');
+            if (wrappers.length === 0) {
+                alert('저장할 결과가 없습니다.');
+                return;
+            }
+
+            const data = [];
+            wrappers.forEach(wrapper => {
+                const titleEl = wrapper.querySelector('.file-header');
+                const contentEl = wrapper.querySelector('.note-page');
+                
+                let title = titleEl ? titleEl.innerText.replace('📄 문서: ', '') : 'Unknown';
+                let htmlContent = contentEl ? contentEl.innerHTML : '';
+                
+                data.push({
+                    title: title,
+                    html_content: htmlContent,
+                    created_at: new Date().toISOString()
+                });
+            });
+
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `lecture_notes_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function saveAsMarkdown() {
+            const wrappers = document.querySelectorAll('.note-section-wrapper');
+            if (wrappers.length === 0) {
+                alert('저장할 결과가 없습니다.');
+                return;
+            }
+
+            let fullMarkdown = "";
+
+            wrappers.forEach(wrapper => {
+                const titleEl = wrapper.querySelector('.file-header');
+                const contentEl = wrapper.querySelector('.note-page');
+                
+                let title = titleEl ? titleEl.innerText.replace('📄 문서: ', '') : 'Unknown';
+                
+                fullMarkdown += `# ${title}\n\n`;
+                
+                if (contentEl) {
+                    fullMarkdown += convertToMarkdown(contentEl);
+                }
+                
+                fullMarkdown += "\n\n---\n\n";
+            });
+
+            const blob = new Blob([fullMarkdown], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `lecture_notes_${new Date().toISOString().slice(0,10)}.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function convertToMarkdown(element) {
+            let md = "";
+            
+            element.childNodes.forEach(node => {
+                if (node.nodeType === Node.TEXT_NODE) {
+                    md += node.textContent;
+                } else if (node.nodeType === Node.ELEMENT_NODE) {
+                    const tagName = node.tagName.toLowerCase();
+                    
+                    switch (tagName) {
+                        case 'h1': md += `\n# ${node.innerText}\n\n`; break;
+                        case 'h2': md += `\n## ${node.innerText}\n\n`; break;
+                        case 'h3': md += `\n### ${node.innerText}\n\n`; break;
+                        case 'h4': md += `\n#### ${node.innerText}\n\n`; break;
+                        case 'p': 
+                            md += convertToMarkdown(node) + "\n\n"; 
+                            break;
+                        case 'ul': 
+                            md += convertListToMarkdown(node, false); 
+                            md += "\n"; 
+                            break;
+                        case 'ol':
+                            md += convertListToMarkdown(node, true);
+                            md += "\n";
+                            break;
+                        case 'li':
+                            md += `- ${convertToMarkdown(node)}\n`;
+                            break;
+                        case 'div':
+                            if (node.classList.contains('fill-blank')) {
+                                md += ` ______ `;
+                            } else if (node.classList.contains('checkbox-box')) {
+                                md += `[ ] `;
+                            } else {
+                                md += convertToMarkdown(node) + "\n";
+                            }
+                            break;
+                        case 'span':
+                            if (node.classList.contains('fill-blank')) {
+                                md += ` ______ `;
+                            } else {
+                                md += convertToMarkdown(node);
+                            }
+                            break;
+                        case 'br':
+                            md += "\n";
+                            break;
+                        case 'strong':
+                        case 'b':
+                            md += ` **${node.innerText}** `;
+                            break;
+                        case 'em':
+                        case 'i':
+                            md += ` *${node.innerText}* `;
+                            break;
+                        case 'input':
+                            if (node.type === 'checkbox') {
+                                md += `[${node.checked ? 'x' : ' '}] `;
+                            }
+                            break;
+                        default:
+                            md += convertToMarkdown(node);
+                    }
+                }
+            });
+            
+            return md.replace(/\n{3,}/g, '\n\n');
+        }
+
+        function convertListToMarkdown(list, isOrdered) {
+            let md = "";
+            let index = 1;
+            list.childNodes.forEach(child => {
+                if (child.tagName && child.tagName.toLowerCase() === 'li') {
+                    const prefix = isOrdered ? `${index++}. ` : '- ';
+                    md += `${prefix}${convertToMarkdown(child).trim()}\n`;
+                }
+            });
+            return md;
+        }
+
+        function readFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(e);
+                reader.readAsText(file);
+            });
+        }
+    </script>
+</body>
+</html>
+

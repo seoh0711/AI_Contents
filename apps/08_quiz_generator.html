@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>강의 기반 자동 퀴즈 생성</title>
+    <link rel="stylesheet" href="shared/common.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .quiz-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+        /* ... existing styles ... */
+        .tab-group { display: flex; gap: 5px; margin-bottom: 10px; }
+        .tab-group .btn { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+        .tab-group .btn.active { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+        .btn-sm { padding: 5px 10px; font-size: 0.85em; }
+        .question {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+        }
+        .options label {
+            display: block;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #e5e7eb;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .options label:hover { background: #f9fafb; }
+        .answer-reveal {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 4px;
+            display: none;
+            color: #166534;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💯 강의 기반 자동 퀴즈 생성</h1>
+            <div class="header-controls">
+                <a href="../index.html" class="icon-btn" title="홈으로">
+                    <i class="fa-solid fa-house"></i>
+                </a>
+                <button id="themeToggle" class="icon-btn" title="테마 변경">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="card">
+            <div class="form-group">
+                <label>입력 소스</label>
+                <div class="tab-group">
+                    <button class="btn btn-sm active" id="btnSourceText" onclick="setSourceMode('text')">직접 입력/파일</button>
+                    <button class="btn btn-sm btn-outline" id="btnSourceCache" onclick="setSourceMode('cache')">캐싱된 데이터</button>
+                </div>
+
+                <div id="sourceTextMode">
+                    <div style="margin-bottom: 10px;">
+                        <label>강의 내용 입력</label>
+                        <input type="file" id="fileInput" multiple accept=".txt,.md,.js,.html,.css,.json" style="padding: 5px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box;">
+                        <small style="color: #666; display: block; margin-top: 4px;">* 텍스트 파일(.txt, .md, .js 등)을 업로드하면 내용이 자동으로 입력됩니다.</small>
+                        <div id="fileList" style="margin-top: 10px;"></div>
+                    </div>
+                    <textarea id="inputScript" placeholder="퀴즈를 출제할 강의 내용을 입력하세요..."></textarea>
+                </div>
+
+                <div id="sourceCacheMode" style="display: none;">
+                    <div id="cacheSelectorContainer"></div>
+                    <div style="font-size: 0.9em; color: #666; margin-top: 5px;">
+                        * 01번 도구 등에서 저장한 캐시 데이터를 불러와 분석합니다.
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>난이도 및 문제 수</label>
+                <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
+                    <div style="display: flex; align-items: center; gap: 10px; padding: 10px; background: #f9fafb; border-radius: 6px;">
+                        <input type="checkbox" id="level1" checked style="width: 18px; height: 18px; cursor: pointer;">
+                        <label for="level1" style="flex: 1; cursor: pointer; margin: 0;">초급 (기본 개념 확인)</label>
+                        <input type="number" id="count1" min="1" max="10" value="4" style="width: 60px; padding: 5px; border: 1px solid #ddd; border-radius: 4px; text-align: center;">
+                        <span style="color: #666; font-size: 0.9em;">개</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; padding: 10px; background: #f9fafb; border-radius: 6px;">
+                        <input type="checkbox" id="level2" checked style="width: 18px; height: 18px; cursor: pointer;">
+                        <label for="level2" style="flex: 1; cursor: pointer; margin: 0;">중급 (응용 및 이해)</label>
+                        <input type="number" id="count2" min="1" max="10" value="3" style="width: 60px; padding: 5px; border: 1px solid #ddd; border-radius: 4px; text-align: center;">
+                        <span style="color: #666; font-size: 0.9em;">개</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; padding: 10px; background: #f9fafb; border-radius: 6px;">
+                        <input type="checkbox" id="level3" checked style="width: 18px; height: 18px; cursor: pointer;">
+                        <label for="level3" style="flex: 1; cursor: pointer; margin: 0;">고급 (심화 추론)</label>
+                        <input type="number" id="count3" min="1" max="10" value="3" style="width: 60px; padding: 5px; border: 1px solid #ddd; border-radius: 4px; text-align: center;">
+                        <span style="color: #666; font-size: 0.9em;">개</span>
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="generateQuiz()">퀴즈 생성하기</button>
+        </div>
+
+        <div id="loading" class="loading">
+            AI가 오답 선지를 고민하며 문제를 출제 중입니다... 🤔
+        </div>
+
+        <div id="resultSection" class="hidden">
+            <div style="display: flex; gap: 10px; margin-bottom: 20px; justify-content: flex-end;">
+                <button class="btn btn-outline" onclick="saveAsMarkdown()">
+                    <i class="fa-solid fa-file-markdown"></i> Markdown 저장
+                </button>
+                <button class="btn btn-outline" onclick="saveAsJSON()">
+                    <i class="fa-solid fa-file-code"></i> JSON 저장
+                </button>
+            </div>
+            <div id="quizContainer"></div>
+        </div>
+    </div>
+
+    <script src="shared/api_client.js"></script>
+    <script src="shared/theme.js"></script>
+    <script>
+        let uploadedFiles = [];
+        let allGeneratedQuizzes = [];
+        let selectedCacheName = null;
+
+        function setSourceMode(mode) {
+            if (mode === 'text') {
+                document.getElementById('sourceTextMode').style.display = 'block';
+                document.getElementById('sourceCacheMode').style.display = 'none';
+                document.getElementById('btnSourceText').classList.add('active');
+                document.getElementById('btnSourceText').classList.remove('btn-outline');
+                document.getElementById('btnSourceCache').classList.remove('active');
+                document.getElementById('btnSourceCache').classList.add('btn-outline');
+                selectedCacheName = null;
+            } else {
+                document.getElementById('sourceTextMode').style.display = 'none';
+                document.getElementById('sourceCacheMode').style.display = 'block';
+                document.getElementById('btnSourceText').classList.remove('active');
+                document.getElementById('btnSourceText').classList.add('btn-outline');
+                document.getElementById('btnSourceCache').classList.add('active');
+                document.getElementById('btnSourceCache').classList.remove('btn-outline');
+                
+                aiClient.renderCacheSelector('cacheSelectorContainer', (val) => {
+                    selectedCacheName = val;
+                });
+            }
+        }
+
+        async function generateQuiz() {
+            const textareaInput = document.getElementById('inputScript').value.trim();
+            
+            // 선택된 난이도와 개수 확인
+            const selectedLevels = [];
+            if (document.getElementById('level1').checked) {
+                selectedLevels.push({ level: '초급', count: parseInt(document.getElementById('count1').value) || 4 });
+            }
+            if (document.getElementById('level2').checked) {
+                selectedLevels.push({ level: '중급', count: parseInt(document.getElementById('count2').value) || 3 });
+            }
+            if (document.getElementById('level3').checked) {
+                selectedLevels.push({ level: '고급', count: parseInt(document.getElementById('count3').value) || 3 });
+            }
+            
+            if (selectedLevels.length === 0) {
+                return alert('최소 하나의 난이도를 선택해주세요.');
+            }
+            
+            const sources = [];
+            if (selectedCacheName) {
+                const caches = aiClient.getCachedList();
+                // displayName에서 문서 번호 추출 함수
+                const extractDocNumber = (displayName) => {
+                    let name = displayName.replace(/_{cached}$/, '');
+                    const videoMatch = name.match(/video\d+/i);
+                    if (videoMatch) {
+                        return videoMatch[0];
+                    }
+                    return name.replace(/\.[^.]*$/, '').replace(/^.*[\/\\]/, '');
+                };
+                
+                if (Array.isArray(selectedCacheName)) {
+                    for (const cacheName of selectedCacheName) {
+                        const cacheInfo = caches.find(c => c.name === cacheName);
+                        const displayName = cacheInfo ? cacheInfo.displayName : 'Cached Data';
+                        const docNumber = extractDocNumber(displayName);
+                        sources.push({ name: docNumber, content: '', cacheName: cacheName });
+                    }
+                } else {
+                    const cacheInfo = caches.find(c => c.name === selectedCacheName);
+                    const displayName = cacheInfo ? cacheInfo.displayName : 'Cached Data';
+                    const docNumber = extractDocNumber(displayName);
+                    sources.push({ name: docNumber, content: '', cacheName: selectedCacheName });
+                }
+            } else {
+                uploadedFiles.forEach(f => sources.push(f));
+                if (textareaInput) {
+                    sources.push({ name: '직접 입력한 내용', content: textareaInput });
+                }
+                if (sources.length === 0) return alert('내용을 입력하거나 파일을 업로드해주세요.');
+            }
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('quizContainer').innerHTML = '';
+            
+            // 결과 초기화
+            allGeneratedQuizzes = [];
+
+            try {
+                // 각 소스별로 처리
+                for (const source of sources) {
+                    const allQuizzesForSource = [];
+                    
+                    // 각 난이도별로 문제 생성
+                    for (const levelInfo of selectedLevels) {
+                        try {
+                            const systemPrompt = `당신은 시험 출제 위원입니다. 강의 내용을 바탕으로 ${levelInfo.level} 수준의 객관식 문제 ${levelInfo.count}개를 만들어주세요. 문제, 선지, 해설 등 모든 내용은 한국어로 작성해주세요.
+            
+            응답 형식(JSON Array):
+            [
+                {
+                    "id": 1,
+                    "level": "${levelInfo.level}",
+                    "question": "문제 내용",
+                    "options": ["선지1", "선지2", "선지3", "선지4"],
+                    "correctIndex": 0,
+                    "explanation": "정답 해설"
+                }
+            ]
+            `;
+                            
+                            let result;
+                            if (source.cacheName) {
+                                result = await aiClient.generate(systemPrompt, source.content, source.cacheName);
+                            } else {
+                                result = await aiClient.generate(systemPrompt, source.content);
+                            }
+                            
+                            // JSON 배열 부분만 추출
+                            const match = result.match(/\[[\s\S]*\]/);
+                            if (match) {
+                                result = match[0];
+                            } else {
+                                result = result.replace(/```json/g, '').replace(/```/g, '').trim();
+                            }
+                            
+                            const quizzes = JSON.parse(result);
+                            allQuizzesForSource.push(...quizzes);
+                            
+                        } catch (err) {
+                            console.error(`${source.name} - ${levelInfo.level} 처리 중 오류:`, err);
+                        }
+                    }
+                    
+                    if (allQuizzesForSource.length > 0) {
+                        // 결과 저장
+                        allGeneratedQuizzes.push({
+                            sourceName: source.name,
+                            quizzes: allQuizzesForSource
+                        });
+
+                        renderQuizzes(source.name, allQuizzesForSource);
+                    } else {
+                        renderError(source.name, '모든 난이도에서 문제 생성 실패');
+                    }
+                }
+                
+                document.getElementById('resultSection').classList.remove('hidden');
+            } catch (error) {
+                console.error(error);
+                alert('생성 중 오류 발생: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function saveAsMarkdown() {
+            if (allGeneratedQuizzes.length === 0) return alert('저장할 퀴즈가 없습니다.');
+
+            let content = '# 💯 강의 기반 자동 퀴즈\n\n';
+            const date = new Date().toLocaleDateString();
+            content += `생성일: ${date}\n\n---\n\n`;
+
+            allGeneratedQuizzes.forEach(item => {
+                content += `## 📄 ${item.sourceName}\n\n`;
+                
+                item.quizzes.forEach((q, idx) => {
+                    const levelBadge = q.level ? ` [${q.level}]` : '';
+                    content += `### Q${idx + 1}. ${q.question}${levelBadge}\n\n`;
+                    q.options.forEach((opt, i) => {
+                        content += `- [${i === q.correctIndex ? 'x' : ' '}] ${opt}\n`;
+                    });
+                    content += `\n> **정답:** ${q.options[q.correctIndex]}\n`;
+                    content += `> **해설:** ${q.explanation}\n\n`;
+                    content += `---\n\n`;
+                });
+            });
+
+            downloadFile(content, `quiz_result_${Date.now()}.md`, 'text/markdown');
+        }
+
+        function saveAsJSON() {
+            if (allGeneratedQuizzes.length === 0) return alert('저장할 퀴즈가 없습니다.');
+            
+            const content = JSON.stringify(allGeneratedQuizzes, null, 2);
+            downloadFile(content, `quiz_result_${Date.now()}.json`, 'application/json');
+        }
+
+        function downloadFile(content, filename, contentType) {
+            const blob = new Blob([content], { type: contentType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function renderQuizzes(sourceName, quizzes) {
+            const container = document.getElementById('quizContainer');
+            
+            // 파일명 헤더 추가
+            const headerHtml = `<h3 style="margin-top: 30px; border-bottom: 2px solid #eee; padding-bottom: 10px;">📄 ${sourceName}</h3>`;
+            container.insertAdjacentHTML('beforeend', headerHtml);
+
+            quizzes.forEach((q, idx) => {
+                // 고유 ID 생성을 위해 sourceName 기반 해시나 랜덤값 사용, 여기서는 간단히 random 사용
+                const uniqueId = Math.random().toString(36).substr(2, 9);
+                
+                // 난이도 배지 색상
+                const levelColors = {
+                    '초급': '#10b981',
+                    '중급': '#f59e0b',
+                    '고급': '#ef4444'
+                };
+                const levelColor = levelColors[q.level] || '#6b7280';
+                const levelBadge = q.level ? `<span style="display: inline-block; padding: 3px 10px; background: ${levelColor}; color: white; border-radius: 12px; font-size: 0.75em; margin-left: 8px; font-weight: 600;">${q.level}</span>` : '';
+                
+                const optionsHtml = q.options.map((opt, i) => `
+                    <label>
+                        <input type="radio" name="q_${uniqueId}" value="${i}"> ${opt}
+                    </label>
+                `).join('');
+
+                const html = `
+                    <div class="quiz-card">
+                        <div class="question">Q${idx+1}. ${q.question} ${levelBadge}</div>
+                        <div class="options">${optionsHtml}</div>
+                        <button class="btn btn-outline" style="margin-top:10px; font-size:0.8em;" onclick="toggleAnswer('ans_${uniqueId}')">정답 확인</button>
+                        <div id="ans_${uniqueId}" class="answer-reveal">
+                            <strong>정답:</strong> ${q.options[q.correctIndex]}<br>
+                            <strong>해설:</strong> ${q.explanation}
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        function renderError(sourceName, message) {
+            const container = document.getElementById('quizContainer');
+            const html = `
+                <div style="margin-top: 20px; padding: 15px; background: #fee2e2; border-radius: 8px; color: #991b1b;">
+                    <strong>⚠️ ${sourceName}:</strong> 퀴즈 생성 실패 (${message})
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        }
+
+        function toggleAnswer(id) {
+            const el = document.getElementById(id);
+            el.style.display = el.style.display === 'block' ? 'none' : 'block';
+        }
+
+        document.getElementById('fileInput').addEventListener('change', async function(e) {
+            const files = Array.from(e.target.files);
+            if (files.length === 0) return;
+
+            try {
+                const newFiles = await Promise.all(files.map(file => {
+                    return new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = (event) => resolve({ name: file.name, content: event.target.result });
+                        reader.onerror = (error) => reject(error);
+                        reader.readAsText(file);
+                    });
+                }));
+
+                uploadedFiles = [...uploadedFiles, ...newFiles];
+                updateFileList();
+            } catch (error) {
+                console.error("파일 읽기 오류:", error);
+                alert("파일을 읽는 중 오류가 발생했습니다.");
+            }
+            
+            this.value = '';
+        });
+
+        function updateFileList() {
+            const listEl = document.getElementById('fileList');
+            if (uploadedFiles.length === 0) {
+                listEl.innerHTML = '';
+                return;
+            }
+
+            const html = uploadedFiles.map((file, idx) => `
+                <div style="display: flex; align-items: center; justify-content: space-between; background: #f3f4f6; padding: 8px 12px; margin-bottom: 5px; border-radius: 4px;">
+                    <span style="font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">📄 ${file.name}</span>
+                    <button onclick="removeFile(${idx})" style="border: none; background: none; color: #ef4444; cursor: pointer; font-size: 1.1em;">&times;</button>
+                </div>
+            `).join('');
+            
+            listEl.innerHTML = html;
+        }
+
+        function removeFile(index) {
+            uploadedFiles.splice(index, 1);
+            updateFileList();
+        }
+    </script>
+</body>
+</html>
+

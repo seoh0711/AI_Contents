@@ -1,0 +1,812 @@
+[
+  {
+    "sourceName": "Cache: zg0jfppwv3ls66muosoz9t8wwi9vjp6rcg2azjj9",
+    "quizzes": [
+      {
+        "id": 1,
+        "level": "초급",
+        "question": "Neo4j에서 벡터 인덱스를 생성하기 위해 사용하는 쿼리 언어는 무엇입니까?",
+        "options": [
+          "SQL",
+          "Cypher",
+          "Python",
+          "GraphQL"
+        ],
+        "correctIndex": 1,
+        "explanation": "강의에서 벡터 인덱스를 생성하고 데이터를 쿼리하기 위해 사용된 언어는 Neo4j의 전용 그래프 쿼리 언어인 Cypher입니다."
+      },
+      {
+        "id": 2,
+        "level": "초급",
+        "question": "강의에서 벡터 인덱스를 설정할 때 사용한 유사도 함수(similarity function)는 무엇입니까?",
+        "options": [
+          "Euclidean (유클리드 거리)",
+          "Manhattan (맨해튼 거리)",
+          "Cosine (코사인 유사도)",
+          "Jaccard (자카드 유사도)"
+        ],
+        "correctIndex": 2,
+        "explanation": "강의 코드 내에서 similarity_function 옵션으로 'cosine'을 설정하여 벡터 간의 유사도를 측정하도록 지정했습니다."
+      },
+      {
+        "id": 3,
+        "level": "초급",
+        "question": "의료 제공자(Health Provider) 노드의 데이터를 임베딩할 때, 어떤 필드의 내용을 텍스트 소스로 사용했습니까?",
+        "options": [
+          "이름(Name)",
+          "약력(Bio)",
+          "병원 주소(Address)",
+          "전화번호(Phone)"
+        ],
+        "correctIndex": 1,
+        "explanation": "강의에서는 의료 제공자의 'bio' 필드 값을 가져와서 OpenAI의 임베딩 모델을 통해 벡터로 변환하고 저장했습니다."
+      },
+      {
+        "id": 4,
+        "level": "초급",
+        "question": "벡터 검색 결과로 반환된 'Score(점수)'가 의미하는 것은 무엇입니까?",
+        "options": [
+          "데이터의 생성 순서",
+          "질문과 결과 데이터 간의 유사도/관련성",
+          "의료진의 평점",
+          "데이터의 글자 수"
+        ],
+        "correctIndex": 1,
+        "explanation": "Score는 사용자의 질문과 데이터베이스 내의 벡터 데이터가 얼마나 유사하거나 관련이 있는지를 나타내며, 점수가 높을수록 더 관련성 높은 결과임을 의미합니다."
+      },
+      {
+        "id": 1,
+        "level": "중급",
+        "question": "Neo4j에서 벡터 인덱스를 생성할 때 설정한 구성 요소 중, 벡터의 차원(dimensions)과 유사도 함수(similarity function)의 조합으로 올바른 것은 무엇입니까?",
+        "options": [
+          "1024 차원, Euclidean 유사도",
+          "1536 차원, Cosine 유사도",
+          "512 차원, Dot Product 유사도",
+          "2048 차원, Manhattan 유사도"
+        ],
+        "correctIndex": 1,
+        "explanation": "강의에서 OpenAI의 임베딩 모델을 사용하기 위해 벡터 차원을 1536으로 설정하였고, 유사도 측정 함수로는 Cosine(코사인 유사도)을 지정하여 인덱스를 생성했습니다."
+      },
+      {
+        "id": 2,
+        "level": "중급",
+        "question": "강의에서 의료 제공자(Health Care Provider) 노드의 데이터를 벡터화하여 지식 그래프에 저장할 때, 실제 텍스트 데이터를 가져온 필드와 임베딩 값을 저장한 속성(Property)의 이름은 각각 무엇입니까?",
+        "options": [
+          "name 필드 - name_vector 속성",
+          "address 필드 - location_embedding 속성",
+          "bio 필드 - comprehensive 속성",
+          "specialty 필드 - spec_vector 속성"
+        ],
+        "correctIndex": 2,
+        "explanation": "강의에서는 의료 제공자의 'bio' 필드 데이터를 임베딩하여 'comprehensive'라는 이름의 속성에 저장하여 벡터 검색에 활용할 수 있도록 구성했습니다."
+      },
+      {
+        "id": 3,
+        "level": "중급",
+        "question": "벡터 검색 쿼리를 수행한 후 반환되는 결과값 중 'Score'에 대한 설명으로 가장 적절한 것은 무엇입니까?",
+        "options": [
+          "데이터베이스에 저장된 데이터의 고유 식별 번호이다.",
+          "해당 노드와 연결된 관계(Relationship)의 총 개수이다.",
+          "질문(Query)과 검색된 문서(Node) 간의 의미적 관련성 및 유사도 수치이다.",
+          "대규모 언어 모델(LLM)이 답변을 생성하는 데 소요된 시간(초)이다."
+        ],
+        "correctIndex": 2,
+        "explanation": "Score는 사용자의 질문을 임베딩한 벡터와 데이터베이스에 저장된 벡터 간의 유사도를 나타내며, 점수가 높을수록(1에 가까울수록) 질문과 관련성이 높은 데이터임을 의미합니다."
+      },
+      {
+        "id": 1,
+        "level": "고급",
+        "question": "Neo4j에서 벡터 인덱스를 생성하고 관리하는 과정에 대한 설명으로 가장 적절하지 않은 것은?",
+        "options": [
+          "CREATE VECTOR INDEX 명령어를 통해 인덱스 구조를 생성할 때, 벡터의 차원(dimensions)과 유사도 함수(similarity function)를 정의해야 한다.",
+          "본 강의에서 사용된 OpenAI의 임베딩 모델을 활용할 경우, 벡터 차원은 일반적으로 1536으로 설정한다.",
+          "벡터 인덱스를 생성하면 기존 노드에 포함된 모든 텍스트 필드에 대해 자동으로 임베딩 값이 계산되어 저장된다.",
+          "show vector indexes 쿼리를 통해 인덱스의 상태(STATE)와 채워진 비율(populationPercentage)을 확인할 수 있다."
+        ],
+        "correctIndex": 2,
+        "explanation": "벡터 인덱스를 생성하는 것은 인덱스의 구조를 만드는 단계일 뿐입니다. 실제 데이터(예: bio 필드)를 임베딩하여 노드의 속성(예: comprehensive)에 저장하고 인덱스를 채우는 과정은 별도의 Cypher 쿼리와 genai.vector.encode 함수 등을 통해 명시적으로 수행해야 합니다."
+      },
+      {
+        "id": 2,
+        "level": "고급",
+        "question": "강의에서 구현된 벡터 검색 메커니즘인 'db.index.vector.queryNodes' 함수와 그 결과값에 대한 분석으로 옳은 것은?",
+        "options": [
+          "score 값은 텍스트 내 키워드가 정확히 일치하는 횟수를 나타내는 정수형 데이터이다.",
+          "topK 파라미터는 검색 결과의 임베딩 차원을 결정하며, 값이 클수록 정교한 검색이 가능하다.",
+          "질문(Question)을 실시간으로 임베딩하여 인덱스 내 벡터들과 코사인 유사도를 계산하고, 관련성이 높은 순서대로 결과를 반환한다.",
+          "벡터 검색 결과 반환된 score가 0.5 미만인 경우, 해당 노드는 질문과 주제 면에서 전혀 연관이 없음을 의미한다."
+        ],
+        "correctIndex": 2,
+        "explanation": "강의에서는 사용자의 질문을 임베딩(encode)한 뒤, 이를 벡터 인덱스와 비교하여 코사인 유사도가 높은 순서대로 노드를 반환합니다. score는 유사도를 나타내며 1에 가까울수록 질문과 의미적으로 가깝다는 것을 의미합니다. 0.5 미만이라도 상대적인 유사성을 가질 수 있으므로 '전혀 연관이 없다'는 단정은 틀립니다."
+      },
+      {
+        "id": 3,
+        "level": "고급",
+        "question": "지식 그래프 기반 RAG 시스템에서 벡터 데이터베이스와 그래프 구조를 결합할 때의 이점에 대한 강의 내용으로 가장 적절한 설명은?",
+        "options": [
+          "벡터 검색은 비정형 텍스트(Bio 등)의 의미적 유사성을 파악하여 관련 문서를 찾는 데 기여하며, 이는 추후 그래프의 관계 정보와 결합되어 더 정확한 답변 생성을 돕는다.",
+          "벡터 임베딩이 완료되면 기존의 Cipher 쿼리를 통한 노드 간 관계(Relationship) 탐색은 더 이상 필요하지 않게 된다.",
+          "OpenAI API 엔드포인트는 오직 벡터 인덱스를 생성할 때만 필요하며, 실제 데이터를 임베딩하거나 검색할 때는 사용되지 않는다.",
+          "벡터 검색 결과로 얻은 상위 문서들만을 LLM에 전달하는 것이 지식 그래프의 노드 간 연결성을 활용하는 것보다 항상 더 우수한 성능을 보장한다."
+        ],
+        "correctIndex": 0,
+        "explanation": "강의의 핵심은 벡터 검색(비정형 데이터의 의미론적 검색)과 지식 그래프(데이터 간의 명시적 관계)를 결합하는 것입니다. 벡터 검색을 통해 질문과 관련된 노드들을 먼저 찾고, 이 정보를 그래프 구조와 결합하여 LLM에 전달함으로써 더 풍부하고 정확한 컨텍스트를 제공하는 것이 RAG 시스템의 목적입니다."
+      }
+    ]
+  },
+  {
+    "sourceName": "Cache: smuax4r0zym653fnr1nninxg2nrys7kj55pt66am",
+    "quizzes": [
+      {
+        "id": 1,
+        "level": "초급",
+        "question": "GraphRAG에서 'RAG'가 의미하는 올바른 용어는 무엇입니까?",
+        "options": [
+          "Retrieval Augmented Generation",
+          "Random Access Graph",
+          "Real-time Augmented Generation",
+          "Relational Analysis Graph"
+        ],
+        "correctIndex": 0,
+        "explanation": "RAG는 Retrieval Augmented Generation(검색 증강 생성)의 약자로, 외부 지식 베이스를 사용하여 대규모 언어 모델(LLM)의 답변 생성을 돕는 시스템을 의미합니다."
+      },
+      {
+        "id": 2,
+        "level": "초급",
+        "question": "지식 그래프(Knowledge Graph)를 구성하는 두 가지 가장 핵심적인 요소는 무엇입니까?",
+        "options": [
+          "테이블(Table)과 컬럼(Column)",
+          "노드(Node)와 관계(Relationship)",
+          "함수(Function)와 변수(Variable)",
+          "이미지(Image)와 텍스트(Text)"
+        ],
+        "correctIndex": 1,
+        "explanation": "지식 그래프는 엔티티를 나타내는 '노드(Node)'와 그 엔티티들 사이의 연결을 나타내는 '관계(Relationship)'로 구성됩니다."
+      },
+      {
+        "id": 3,
+        "level": "초급",
+        "question": "Neo4j 그래프 데이터베이스에서 데이터를 조회하거나 조작하기 위해 사용하는 전용 쿼리 언어의 이름은 무엇입니까?",
+        "options": [
+          "Python",
+          "SQL",
+          "JSON",
+          "Cypher"
+        ],
+        "correctIndex": 3,
+        "explanation": "강의에서 Neo4j 데이터베이스를 다루기 위해 사용된 그래프 쿼리 언어는 Cypher(사이퍼)입니다."
+      },
+      {
+        "id": 4,
+        "level": "초급",
+        "question": "전통적인 RAG 시스템에 지식 그래프를 결합한 GraphRAG의 주요 장점은 무엇입니까?",
+        "options": [
+          "대규모 언어 모델을 사용할 필요가 없어진다.",
+          "벡터 데이터베이스 없이도 데이터 저장이 가능하다.",
+          "벡터 검색과 그래프 검색을 결합하여 정보 검색 성능을 더욱 향상시킨다.",
+          "데이터 보안이 자동으로 100% 해결된다."
+        ],
+        "correctIndex": 2,
+        "explanation": "GraphRAG는 기존의 벡터 검색(Vector Search) 기능에 지식 그래프 기반의 검색을 추가하여, 더 정확하고 맥락이 풍부한 정보를 검색하고 답변을 생성할 수 있게 합니다."
+      },
+      {
+        "id": 1,
+        "level": "중급",
+        "question": "전통적인 벡터 검색 기반의 RAG(Retrieval Augmented Generation)와 비교했을 때, 'Graph RAG'가 가지는 주요 특징과 장점으로 가장 적절한 것은 무엇입니까?",
+        "options": [
+          "데이터를 벡터로 변환하는 과정이 필요 없으므로 처리 속도가 비약적으로 빠르다.",
+          "대규모 언어 모델(LLM)의 파라미터를 직접 수정하여 지식을 내재화한다.",
+          "벡터 검색의 유사성 탐색과 지식 그래프의 구조적 관계 검색을 결합하여 더 정확한 문맥을 제공한다.",
+          "비정형 데이터 대신 오직 정형 데이터(CSV, SQL)만을 사용하여 신뢰성을 높인다."
+        ],
+        "correctIndex": 2,
+        "explanation": "Graph RAG는 기존의 벡터 저장소(Vector Store)를 통한 키워드 및 벡터 검색 기능에 지식 그래프(Knowledge Graph)를 통한 관계 검색(Graph Search)을 결합한 형태입니다. 이를 통해 단순한 텍스트 유사도를 넘어 데이터 간의 복잡한 연결 관계를 파악하고, 이를 LLM에 보충 정보로 제공함으로써 생성 성능을 향상시킵니다."
+      },
+      {
+        "id": 2,
+        "level": "중급",
+        "question": "강의에서 다룬 헬스케어 지식 그래프 예시를 바탕으로, 'Dr. Smith'라는 이름을 가진 의료 제공자(HealthcareProvider)가 치료(treats)하는 환자(Patient)의 이름을 조회하기 위한 Cypher 쿼리로 가장 적절한 것은?",
+        "options": [
+          "MATCH (p:HealthcareProvider {name: 'Dr. Smith'})-[:treats]->(pt:Patient) RETURN pt.name",
+          "SELECT pt.name FROM Patient pt JOIN HealthcareProvider p WHERE p.name = 'Dr. Smith'",
+          "MATCH (pt:Patient)-[:treats]->(p:HealthcareProvider {name: 'Dr. Smith'}) RETURN pt.name",
+          "FIND Patient WHERE treated_by = 'Dr. Smith' RETURN name"
+        ],
+        "correctIndex": 0,
+        "explanation": "Neo4j의 Cypher 쿼리 언어는 화살표 기법을 사용하여 관계를 표현합니다. (Provider)-[:treats]->(Patient)는 제공자가 환자를 치료한다는 관계를 나타내며, 중괄호 {}를 사용하여 속성 필터링을 수행합니다. 3번 선지는 관계의 방향이 반대로 설정되어 틀린 설명입니다."
+      },
+      {
+        "id": 3,
+        "level": "중급",
+        "question": "비정형 데이터나 CSV 같은 로우 데이터(Raw Data)로부터 최종적인 Graph RAG 시스템의 검색 도구를 구축하기까지의 일반적인 데이터 처리 파이프라인 순서로 옳은 것은?",
+        "options": [
+          "지식 그래프 생성 -> 데이터 통합 -> 데이터 추출 -> 벡터 검색",
+          "데이터 추출(Extraction) -> 데이터 통합(Integration) -> 지식 그래프 생성(KG Generation) -> 검색 및 생성(Retrieval & Generation)",
+          "벡터 임베딩 -> 프롬프트 엔지니어링 -> 데이터 추출 -> 지식 그래프 생성",
+          "데이터 통합 -> 벡터화 -> 데이터 추출 -> 관계 정의"
+        ],
+        "correctIndex": 1,
+        "explanation": "강의에 따르면 지식 그래프 구축 프로세스는 먼저 로우 데이터에서 엔티티를 '추출(Extraction)'하고, 중복을 제거하거나 연결하는 '데이터 통합(Integration)' 과정을 거쳐 '지식 그래프를 생성'합니다. 이후 완성된 지식 그래프는 RAG 시스템의 리트리버(Retriever) 단계에서 검색 도구로 활용됩니다."
+      },
+      {
+        "id": 1,
+        "level": "고급",
+        "question": "강의에서 설명된 GraphRAG(Graph Retrieval Augmented Generation) 아키텍처가 기존의 전통적인 벡터 검색 기반 RAG 시스템과 비교했을 때 갖는 가장 핵심적인 차별점은 무엇입니까?",
+        "options": [
+          "데이터를 청크(Chunk) 단위로 분할하여 벡터 데이터베이스에 저장하는 프로세스를 완전히 생략한다.",
+          "단순한 벡터 유사도 검색(Vector Search) 외에 지식 그래프의 관계 기반 검색(Graph Search)을 결합하여 검색 결과의 맥락적 정확도를 높인다.",
+          "임베딩 모델을 사용하지 않고 오직 Cypher 쿼리만을 이용하여 정형 데이터에서만 정보를 추출한다.",
+          "사용자의 질문을 벡터로 변환하지 않고 텍스트 그대로 지식 그래프와 대조하여 응답을 생성한다."
+        ],
+        "correctIndex": 1,
+        "explanation": "GraphRAG는 기존 RAG의 벡터 검색 및 키워드 검색 기능에 지식 그래프의 '구조적 관계 검색'을 추가로 결합합니다. 이를 통해 엔티티 간의 복잡한 연결 관계를 파악하여 더욱 풍부하고 정확한 컨텍스트를 LLM에 전달할 수 있습니다."
+      },
+      {
+        "id": 2,
+        "level": "고급",
+        "question": "강의 내 헬스케어 지식 그래프 구축 코드에서 '의료 제공자(Healthcare Provider)'와 '환자(Patient)' 사이의 관계를 설정하기 위해 사용된 Cypher 구문의 논리적 구조로 가장 적절한 것은?",
+        "options": [
+          "MATCH (hp:HealthCareProvider {name: $provider_name}) CREATE (hp)-[:TREATS]->(p:Patient {name: $patient_name})",
+          "INSERT INTO Relationship TREATS FROM Provider TO Patient WHERE name = $provider_name",
+          "ADD RELATIONSHIP BETWEEN Provider($provider_name) AND Patient($patient_name) LABEL 'TREATS'",
+          "CREATE (hp:HealthCareProvider)-[:LOCATED_AT]->(p:Patient)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Neo4j의 Cypher 쿼리 언어는 (노드)-[:관계]->(노드) 형식을 사용합니다. 강의에서는 의료 제공자(hp)가 환자(p)를 'TREATS(치료하다)'는 관계를 생성하기 위해 이와 같은 구조를 사용했습니다."
+      },
+      {
+        "id": 3,
+        "level": "고급",
+        "question": "LangChain을 사용하여 Neo4j 지식 그래프를 연동하는 과정에 대한 설명 중 옳은 것을 모두 고른 것은?\n\nㄱ. 'Neo4jGraph' 래퍼를 사용하면 복잡한 백엔드 연결 로직을 추상화할 수 있다.\nㄴ. 'kg.query()' 메서드를 통해 Python 환경에서 직접 Cypher 쿼리를 실행하고 결과를 딕셔너리 형태로 받을 수 있다.\nㄷ. LangChain은 오직 정형 데이터(CSV)만을 지식 그래프로 변환할 수 있으며, 비정형 텍스트는 지원하지 않는다.\nㄹ. 지식 그래프가 구축된 후에는 기존에 저장되어 있던 다른 도메인의 노드들과 관계를 맺을 수 없다.",
+        "options": [
+          "ㄱ, ㄴ",
+          "ㄱ, ㄷ",
+          "ㄴ, ㄹ",
+          "ㄱ, ㄴ, ㄹ"
+        ],
+        "correctIndex": 0,
+        "explanation": "ㄱ과 ㄴ은 맞습니다. LangChain의 Neo4jGraph는 인터페이스를 단순화하며, query 메서드로 직접 DB와 통신할 수 있습니다. ㄷ은 틀린 설명으로, 강의에서 언급했듯 비정형 데이터도 추출 및 통합 과정을 거쳐 KG로 만들 수 있습니다. ㄹ 역시 틀린 설명으로, 그래프 데이터베이스의 장점은 서로 다른 소스에서 온 노드들도 언제든 관계를 통해 연결될 수 있다는 유연성에 있습니다."
+      }
+    ]
+  },
+  {
+    "sourceName": "Cache: mh810ntlz7ob89c32ocagl1zha00gmbrpt4h0scd",
+    "quizzes": [
+      {
+        "id": 1,
+        "level": "초급",
+        "question": "본 강의를 수강하기 위해 기본적으로 준비해야 할 개발 환경 요소가 아닌 것은 무엇입니까?",
+        "options": [
+          "Python 설치",
+          "코드 에디터 (VS Code 등)",
+          "OpenAI API 키",
+          "유료 클라우드 서버 호스팅"
+        ],
+        "correctIndex": 3,
+        "explanation": "강의에서는 Python, 코드 에디터(VS Code 추천), OpenAI API 키가 필수적이라고 언급했으나, 유료 클라우드 서버 호스팅은 언급하지 않았습니다."
+      },
+      {
+        "id": 2,
+        "level": "초급",
+        "question": "OpenAI API 키를 생성하고 관리할 때 주의해야 할 사항으로 옳은 것은 무엇입니까?",
+        "options": [
+          "API 키는 언제든지 다시 로그인해서 전체 내용을 확인할 수 있다.",
+          "API 키를 생성한 직후 복사하여 안전한 곳에 저장해야 하며, 한 번 창을 닫으면 다시 볼 수 없다.",
+          "보안을 위해 API 키는 다른 사람과 공유하는 것이 좋다.",
+          "API 키는 한 번 생성하면 평생 무료로 제한 없이 사용할 수 있다."
+        ],
+        "correctIndex": 1,
+        "explanation": "OpenAI API 키는 보안상의 이유로 생성 시점에만 전체를 보여주며, 이후에는 다시 확인할 수 없으므로 즉시 안전한 곳에 복사해 두어야 합니다."
+      },
+      {
+        "id": 3,
+        "level": "초급",
+        "question": "OpenAI API 이용 요금 및 결제에 대한 설명으로 올바른 것은 무엇입니까?",
+        "options": [
+          "완전 무료 서비스이므로 결제 수단을 등록할 필요가 없다.",
+          "초기 가입 시 소정의 무료 크레딧이 제공될 수 있으나, 이후에는 사용량에 따라 비용이 발생하는 'Pay-as-you-go' 방식이다.",
+          "매달 고정된 금액을 지불하는 구독 모델만 존재한다.",
+          "신용카드 등록 없이도 모든 기능을 무제한으로 사용할 수 있다."
+        ],
+        "correctIndex": 1,
+        "explanation": "OpenAI API는 사용한 만큼 비용을 지불하는 방식이며, 초기 가입자에게는 일정 금액의 무료 크레딧이 제공될 수 있지만 지속적인 사용을 위해서는 결제 수단 등록이 필요합니다."
+      },
+      {
+        "id": 4,
+        "level": "초급",
+        "question": "강사가 강의 내내 사용할 예정이며, 수강생들에게 설치를 권장한 코드 에디터는 무엇입니까?",
+        "options": [
+          "PyCharm",
+          "Sublime Text",
+          "VS Code (Visual Studio Code)",
+          "Notepad++"
+        ],
+        "correctIndex": 2,
+        "explanation": "강사는 VS Code가 현재 최고의 에디터 중 하나라고 언급하며, 강의 진행 시 이 에디터를 사용할 것임을 밝혔습니다."
+      },
+      {
+        "id": 1,
+        "level": "중급",
+        "question": "OpenAI API 키를 생성하고 관리할 때 가장 주의해야 할 사항으로 옳은 것은 무엇입니까?",
+        "options": [
+          "API 키는 보안을 위해 생성 직후에만 전체 확인이 가능하므로 즉시 복사하여 안전한 곳에 보관해야 한다.",
+          "API 키를 분실하더라도 'View API keys' 메뉴에서 언제든지 다시 전체 내용을 확인할 수 있다.",
+          "보안을 위해 하나의 API 키는 최대 24시간 동안만 유효하므로 매일 새로 생성해야 한다.",
+          "API 키는 공개된 깃허브(GitHub) 저장소에 업로드하여 팀원들과 공유하는 것이 권장된다."
+        ],
+        "correctIndex": 0,
+        "explanation": "강의 내용에 따르면, API 키는 생성 시점에 한 번만 전체 내용을 보여주며 'Done'을 누른 후에는 다시는 전체 키를 확인할 수 없습니다. 따라서 즉시 복사하여 안전한 곳에 저장해야 하며 타인에게 노출되지 않도록 주의해야 합니다."
+      },
+      {
+        "id": 2,
+        "level": "중급",
+        "question": "OpenAI API 서비스 이용 비용 및 결제 체계에 대한 설명으로 올바른 것은 무엇입니까?",
+        "options": [
+          "모든 OpenAI API 서비스는 횟수 제한 없이 평생 무료로 제공된다.",
+          "사용량에 관계없이 매달 일정 금액을 지불하는 구독형 모델로만 운영된다.",
+          "초기 제공되는 크레딧을 모두 소진한 후에는 사용한 만큼 비용이 발생하는 'Pay-as-you-go' 방식이 적용되며 신용카드 등록이 필요하다.",
+          "전화번호 인증만 완료하면 별도의 결제 수단 등록 없이 모든 모델을 무제한으로 사용할 수 있다."
+        ],
+        "correctIndex": 2,
+        "explanation": "OpenAI API는 기본적으로 유료 서비스입니다. 처음 가입 시 일정량의 무료 크레딧이 제공될 수 있지만, 이를 모두 사용한 후에는 등록된 결제 수단(신용카드 등)을 통해 사용한 만큼 비용이 청구되는 구조입니다."
+      },
+      {
+        "id": 3,
+        "level": "중급",
+        "question": "본 강의의 개발 환경 설정 및 실습 범위에 대한 설명으로 틀린 것은 무엇입니까?",
+        "options": [
+          "강의에서는 Python 언어와 VS Code 에디터를 주로 사용한다.",
+          "LLM(대규모 언어 모델) 실습을 위해 OpenAI API 계정이 필요하다.",
+          "OpenAI 계정 생성 시 본인 확인을 위한 전화번호 인증 과정이 요구될 수 있다.",
+          "이 강의의 핵심 범위는 다양한 오픈소스 모델(Llama, Claude 등)을 직접 로컬 환경에 설치하여 비교하는 것이다."
+        ],
+        "correctIndex": 3,
+        "explanation": "강의에서는 실습의 단순화를 위해 GPT-3 모델(OpenAI)을 주로 사용할 것이라고 언급했습니다. 다른 언어 모델을 연결하여 사용하는 것은 이 강의의 범위를 벗어난다고 명시되어 있습니다."
+      },
+      {
+        "id": 1,
+        "level": "고급",
+        "question": "OpenAI API 키의 생성 및 보안 관리에 대한 설명으로 강의 내용과 일치하는 것은 무엇입니까?",
+        "options": [
+          "생성된 API 키는 보안을 위해 'Done' 버튼을 클릭한 이후에는 대시보드에서 다시 전체 내용을 확인할 수 없으므로 즉시 복사하여 보관해야 한다.",
+          "API 키를 분실한 경우 'View API keys' 메뉴의 'Recover' 기능을 통해 이전에 생성된 키의 전체 문자열을 다시 복출할 수 있다.",
+          "보안을 위해 한 계정당 하나의 API 키만 생성할 수 있으며, 새 키를 만들려면 기존 키를 반드시 삭제해야 한다.",
+          "강의에서는 협업을 위해 생성된 API 키를 팀원들과 안전하게 공유하는 방법을 권장하고 있다."
+        ],
+        "correctIndex": 0,
+        "explanation": "강의에서 강조했듯이, API 키는 생성 시점에만 전체를 확인할 수 있으며 'Done'을 누른 후에는 다시 볼 수 없습니다. 따라서 즉시 복사하여 안전한 곳에 저장해야 하며 타인과 공유해서는 안 됩니다."
+      },
+      {
+        "id": 2,
+        "level": "고급",
+        "question": "OpenAI API 서비스의 비용 결제 및 계정 유형에 대한 설명 중 가장 적절한 것은?",
+        "options": [
+          "OpenAI API는 완전 무료 서비스이며, 신용카드 등록은 단순한 본인 인증 절차일 뿐 비용이 청구되지 않는다.",
+          "ChatGPT 유료 구독(Plus)을 이용 중이라면 별도의 API 비용 지불 없이 무제한으로 API를 사용할 수 있다.",
+          "초기 가입 시 제공되는 크레딧(약 $5)을 모두 소진하면, 이후에는 사용량에 따라 비용이 청구되는 'Pay-as-you-go' 방식으로 전환된다.",
+          "API 사용 비용은 모델의 종류와 관계없이 호출 횟수당 고정된 월간 구독료 방식으로 청구된다."
+        ],
+        "correctIndex": 2,
+        "explanation": "강의에 따르면 처음 가입 시 무료 크레딧이 제공되지만, 이를 다 사용한 후에는 등록된 결제 수단을 통해 실제 사용량만큼 비용이 청구되는 종량제(Pay-as-you-go) 방식이 적용됩니다."
+      },
+      {
+        "id": 3,
+        "level": "고급",
+        "question": "강의에서 언급된 개발 환경 구축 과정에서 요구되는 사항이 아닌 것은?",
+        "options": [
+          "Python 설치 및 환경 변수 설정",
+          "OpenAI 계정 생성을 위한 이메일 및 전화번호 인증",
+          "LangChain 라이브러리 구동을 위한 특정 운영체제(Linux)의 전용 커널 설치",
+          "코드 작성을 위한 VS Code 등의 코드 편집기 준비"
+        ],
+        "correctIndex": 2,
+        "explanation": "강의에서는 Windows, Mac, Linux 등 운영체제에 상관없이 Python이 설치되어 있으면 된다고 언급했으며, 특정 운영체제의 전용 커널 설치를 요구하지 않았습니다. VS Code는 추천 사항일 뿐 다른 편집기도 사용 가능합니다."
+      }
+    ]
+  },
+  {
+    "sourceName": "Cache: jfjlaslonb71hxpwfwvsjsok3we68d2tv4ilxiog",
+    "quizzes": [
+      {
+        "id": 1,
+        "level": "초급",
+        "question": "지식 그래프(Knowledge Graph)를 구성하는 가장 기본적이고 핵심적인 두 가지 요소는 무엇인가요?",
+        "options": [
+          "데이터베이스와 서버",
+          "엔티티(Entity)와 관계(Relationship)",
+          "테이블과 행(Row)",
+          "하드웨어와 운영체제"
+        ],
+        "correctIndex": 1,
+        "explanation": "지식 그래프는 사물이나 개념을 나타내는 '엔티티(노드)'와 이들 사이의 연결을 나타내는 '관계(엣지)'로 이루어진 구조가 기본 토대입니다."
+      },
+      {
+        "id": 2,
+        "level": "초급",
+        "question": "강의에서 사용된 Neo4j 그래프 데이터베이스와 상호작용하기 위해 사용되는 전용 쿼리 언어의 이름은 무엇인가요?",
+        "options": [
+          "SQL",
+          "SPARQL",
+          "Cypher (사이퍼)",
+          "Python"
+        ],
+        "correctIndex": 2,
+        "explanation": "Neo4j에서는 그래프 데이터를 생성하고 조회하기 위해 'Cypher'라는 쿼리 언어를 사용합니다."
+      },
+      {
+        "id": 3,
+        "level": "초급",
+        "question": "\"알베르트 아인슈타인은 물리학을 공부했다(Albert Einstein studied Physics)\"라는 문장을 지식 그래프로 표현할 때, '공부했다(studied)'는 무엇에 해당하나요?",
+        "options": [
+          "관계(Relationship/Edge)",
+          "엔티티(Entity/Node)",
+          "속성(Property)",
+          "라벨(Label)"
+        ],
+        "correctIndex": 0,
+        "explanation": "아인슈타인과 물리학은 각각 엔티티(노드)이며, 이 둘을 이어주는 '공부했다'는 두 엔티티 사이의 상호작용을 나타내는 관계(엣지)가 됩니다."
+      },
+      {
+        "id": 4,
+        "level": "초급",
+        "question": "Neo4j에 대한 설명 중 데이터의 안정성과 신뢰성을 보장하기 위해 따르는 원칙으로 언급된 것은 무엇인가요?",
+        "options": [
+          "RESTful API",
+          "ACID 준수 (ACID compliant)",
+          "JSON 형식 전용",
+          "오픈 소스 전용"
+        ],
+        "correctIndex": 1,
+        "explanation": "Neo4j는 데이터베이스 관리 시스템으로서 데이터의 안정성, 신뢰성, 확장성을 위해 ACID(원자성, 일관성, 고립성, 지속성) 트랜잭션 원칙을 준수합니다."
+      },
+      {
+        "id": 1,
+        "level": "중급",
+        "question": "Neo4j에서 사용하는 쿼리 언어인 Cypher를 사용하여 '알베르트 아인슈타인(Person)이 물리학(Subject)을 공부했다(STUDIED)'는 관계를 생성하려고 합니다. 올바른 문법은 무엇입니까?",
+        "options": [
+          "MERGE (a:Person {name: 'Albert Einstein'})-[:STUDIED]->(p:Subject {name: 'Physics'})",
+          "CREATE [a:Person {name: 'Albert Einstein'}]-[:STUDIED]->[p:Subject {name: 'Physics'}]",
+          "MATCH (a:Person)-{STUDIED}->(p:Subject)",
+          "MERGE (a:Person)<-[:STUDIED]-(p:Subject)"
+        ],
+        "correctIndex": 0,
+        "explanation": "Cypher 문법에서 노드(Entity)는 소괄호 `()`를 사용하고, 관계(Relationship)는 대괄호 `[]`와 화살표 `->`를 사용하여 표현합니다. `MERGE`는 데이터를 생성하거나 중복을 방지하며 합칠 때 사용됩니다. 1번 선지는 소괄호를 사용하여 노드를 올바르게 표현했습니다."
+      },
+      {
+        "id": 2,
+        "level": "중급",
+        "question": "강의에서 설명한 Neo4j의 주요 특징 중 데이터베이스의 신뢰성과 안정성을 보장하기 위해 준수하는 트랜잭션 원칙은 무엇입니까?",
+        "options": [
+          "BASE (Basically Available, Soft state, Eventual consistency)",
+          "CAP (Consistency, Availability, Partition tolerance)",
+          "ACID (Atomicity, Consistency, Isolation, Durability)",
+          "CRUD (Create, Read, Update, Delete)"
+        ],
+        "correctIndex": 2,
+        "explanation": "강의에 따르면 Neo4j는 데이터베이스 관리 시스템(DBMS)으로서 보안과 확장성, 신뢰성을 위해 ACID 준수 트랜잭션을 따른다고 명시되어 있습니다."
+      },
+      {
+        "id": 3,
+        "level": "중급",
+        "question": "Python을 사용하여 Neo4j Aura(클라우드 인스턴스)에 연결할 때, 특히 Mac 환경에서 연결 오류가 발생할 경우 URI 프로토콜을 어떻게 수정하라고 권장했습니까?",
+        "options": [
+          "neo4j+s:// 를 neo4j+bolt:// 로 변경",
+          "neo4j+s:// 를 neo4j+ssc:// 로 변경",
+          "neo4j+s:// 를 https:// 로 변경",
+          "neo4j+s:// 를 neo4j+cluster:// 로 변경"
+        ],
+        "correctIndex": 1,
+        "explanation": "강의에서는 기본 제공되는 `neo4j+s` 프로토콜로 연결 시 오류가 발생할 경우, 특히 Mac 환경에서 `neo4j+ssc`를 사용하여 환경 변수를 설정하면 연결 문제를 해결할 수 있다고 설명했습니다."
+      },
+      {
+        "id": 1,
+        "level": "고급",
+        "question": "강의에서 설명한 Neo4j의 사이퍼(Cypher) 쿼리 문법을 활용하여, 'Albert Einstein'이라는 이름을 가진 'Person' 엔티티와 'Physics'라는 이름을 가진 'Subject' 엔티티 사이에 'STUDIED'라는 관계를 중복 없이 생성하고자 합니다. 이때 가장 적절한 쿼리 형태는 무엇입니까?",
+        "options": [
+          "MERGE (a:Person {name: 'Albert Einstein'})-[:STUDIED]->(s:Subject {name: 'Physics'})",
+          "CREATE (a:Person {name: 'Albert Einstein'})-[:STUDIED]->(s:Subject {name: 'Physics'})",
+          "MATCH (a:Person {name: 'Albert Einstein'}), (s:Subject {name: 'Physics'}) MERGE (a)-[r:STUDIED]-(s)",
+          "INSERT (a:Person)-[STUDIED]->(s:Subject) WHERE a.name = 'Albert Einstein'"
+        ],
+        "correctIndex": 0,
+        "explanation": "강의에서 언급된 'MERGE' 키워드는 데이터가 존재하지 않으면 생성하고, 존재하면 기존 데이터를 사용하는 'Upsert' 기능을 수행하여 중복 생성을 방지합니다. 관계를 표현할 때는 (노드)-[:관계]->(노드) 형식을 사용하며, 중괄호 {} 안에 속성을 정의합니다."
+      },
+      {
+        "id": 2,
+        "level": "고급",
+        "question": "지식 그래프(Knowledge Graph)를 구현하기 위한 다양한 기술 스택에 대한 설명 중, 강의 내용과 기술적 사실을 바탕으로 볼 때 가장 올바르지 않은 것은?",
+        "options": [
+          "RDF(Resource Description Framework)는 자원 기술 프레임워크로 지식 그래프 표현의 기초 중 하나이다.",
+          "Neo4j는 ACID를 준수하는 트랜잭션 그래프 데이터베이스 관리 시스템(DBMS)으로 데이터의 신뢰성과 확장성을 제공한다.",
+          "Cypher는 Neo4j 전용 쿼리 언어이며, SPARQL은 RDF 데이터를 쿼리하기 위한 전용 언어로 서로 목적이 다르다.",
+          "Neo4j는 스키마가 엄격히 고정되어 있어 엔티티 생성 시 반드시 사전에 모든 메타데이터 속성을 정의해야만 한다."
+        ],
+        "correctIndex": 3,
+        "explanation": "Neo4j와 같은 그래프 데이터베이스는 유연한 스키마를 가지는 것이 특징입니다. 강의에서도 엔티티와 관계 내에 다양한 속성(Attributes)과 메타데이터를 필요에 따라 동적으로 추가할 수 있음을 강조하고 있으므로, '엄격히 고정된 스키마'라는 설명은 틀렸습니다."
+      },
+      {
+        "id": 3,
+        "level": "고급",
+        "question": "Python을 사용하여 Neo4j Aura 클라우드 인스턴스에 프로그래밍 방식으로 연결할 때, 강의에서 강조한 연결 설정 및 보안 관련 주의사항으로 옳은 것은?",
+        "options": [
+          "보안 연결 오류 발생 시 URI 프로토콜을 'neo4j+s'에서 'neo4j+ssc'로 변경하여 자가 서명 인증서 관련 문제를 해결할 수 있다.",
+          "환경 변수(.env) 파일에 저장된 비밀번호는 보안상 보안 세션(Session) 내부에서만 암호화되므로 공유해도 무방하다.",
+          "드라이버(Driver) 객체는 한 번 생성하면 프로그램 종료 시까지 자동으로 세션을 유지하므로 별도의 close() 호출이 불필요하다.",
+          "Neo4j Python 드라이버는 기본적으로 OpenAPI 키를 필수 인자로 요구하여 임베딩 생성을 강제한다."
+        ],
+        "correctIndex": 0,
+        "explanation": "강의 진행자는 Mac 등 특정 환경에서 'neo4j+s'로 연결 시 인증 오류가 발생할 수 있음을 언급하며, 이를 해결하기 위해 'Self-Signed Certificate'를 허용하는 'neo4j+ssc' 프로토콜을 사용하라는 실무적인 팁을 제공했습니다. 또한, 드라이버와 세션은 사용 후 반드시 close()를 통해 닫아주어야 한다고 강조했습니다."
+      }
+    ]
+  },
+  {
+    "sourceName": "Cache: 92w29dhp6rxslmzkhr5i2cykqq8tkhi9f20ls56h",
+    "quizzes": [
+      {
+        "id": 1,
+        "level": "초급",
+        "question": "강의에서 설명한 'Graph RAG' 시스템의 주요 목적은 무엇입니까?",
+        "options": [
+          "LLM을 사용하지 않고 데이터를 저장하기 위해",
+          "지식 그래프를 통해 RAG 애플리케이션의 답변 정확도를 향상시키기 위해",
+          "데이터베이스의 보안을 강화하기 위해",
+          "위키피디아의 모든 문서를 삭제하기 위해"
+        ],
+        "correctIndex": 1,
+        "explanation": "Graph RAG는 지식 그래프의 구조화된 정보와 기존 RAG의 벡터 검색을 결합하여 답변의 정확도를 높이는 것이 핵심 목적입니다."
+      },
+      {
+        "id": 2,
+        "level": "초급",
+        "question": "강의에서 위키피디아 데이터를 불러오고, 그래프를 생성하며, LLM과 연결하는 과정에서 사용한 오픈소스 프레임워크는 무엇입니까?",
+        "options": [
+          "Django",
+          "TensorFlow",
+          "LangChain (랭체인)",
+          "Kubernetes"
+        ],
+        "correctIndex": 2,
+        "explanation": "랭체인(LangChain)은 다양한 도구와 LLM을 연결하는 래퍼(wrapper) 역할을 하여 AI 애플리케이션 개발을 돕는 프레임워크로 사용되었습니다."
+      },
+      {
+        "id": 3,
+        "level": "초급",
+        "question": "그래프 리트리버(Graph Retriever) 흐름에서 사용자의 질문(Query)이 들어왔을 때, 관련 노드를 찾기 위해 가장 먼저 수행하는 단계는 무엇입니까?",
+        "options": [
+          "데이터를 벡터로 변환하여 삭제하기",
+          "질문에서 엔티티(Entity)를 추출하기",
+          "전체 그래프를 다시 그리기",
+          "위키피디아에 새 글 쓰기"
+        ],
+        "correctIndex": 1,
+        "explanation": "그래프 검색을 위해서는 질문에서 핵심이 되는 인물, 조직 등의 엔티티를 먼저 추출하여 그래프 내의 관련 노드를 식별해야 합니다."
+      },
+      {
+        "id": 4,
+        "level": "초급",
+        "question": "하이브리드 리트리벌(Hybrid Retrieval) 방식에 대한 설명으로 옳은 것은 무엇입니까?",
+        "options": [
+          "오직 키워드 검색만 사용하는 방식이다.",
+          "지식 그래프 검색 결과와 벡터 검색 결과를 결합하여 사용하는 방식이다.",
+          "인터넷 연결 없이 로컬 데이터만 사용하는 방식이다.",
+          "사람이 직접 모든 데이터를 검수하는 방식이다."
+        ],
+        "correctIndex": 1,
+        "explanation": "하이브리드 리트리벌은 구조화된 지식 그래프의 검색 결과와 비구조화된 텍스트의 벡터 검색 결과를 합쳐 풍부한 컨텍스트를 LLM에 전달하는 방식입니다."
+      },
+      {
+        "id": 1,
+        "level": "중급",
+        "question": "강의에서 설명한 하이브리드 RAG(Retrieval-Augmented Generation) 시스템이 지식 그래프(Knowledge Graph)를 사용하는 주된 목적은 무엇입니까?",
+        "options": [
+          "벡터 검색의 연산 속도를 높이기 위해서",
+          "엔티티 간의 관계와 주변 노드(Neighborhood) 정보를 활용하여 검색의 정확도와 문맥 이해를 높이기 위해서",
+          "비정형 데이터를 단순히 데이터베이스에 저장하기 위한 용도로 활용하기 위해서",
+          "대규모 언어 모델(LLM)을 처음부터 다시 학습시키기 위해서"
+        ],
+        "correctIndex": 1,
+        "explanation": "지식 그래프를 RAG에 통합하면 단순히 텍스트 유사도에 의존하는 벡터 검색을 넘어, 엔티티 간의 구조적 관계 정보를 활용함으로써 더 정확하고 풍부한 문맥을 LLM에 제공할 수 있습니다."
+      },
+      {
+        "id": 2,
+        "level": "중급",
+        "question": "강의에서 LangChain의 'LLMGraphTransformer' 클래스를 사용하여 수행한 핵심 작업은 무엇입니까?",
+        "options": [
+          "Wikipedia에서 텍스트 데이터를 로드하는 작업",
+          "긴 문서를 일정한 크기의 토큰으로 자르는 작업",
+          "비정형 텍스트 문서로부터 엔티티와 관계를 추출하여 그래프 구조의 데이터로 변환하는 작업",
+          "Neo4j 데이터베이스의 모든 데이터를 삭제하는 작업"
+        ],
+        "correctIndex": 2,
+        "explanation": "LLMGraphTransformer는 LLM을 활용해 텍스트에서 엔티티와 그들 사이의 관계를 자동으로 식별하고, 이를 지식 그래프 형태의 문서(Graph Documents)로 변환해주는 역할을 합니다."
+      },
+      {
+        "id": 3,
+        "level": "중급",
+        "question": "구현된 하이브리드 리트리버(Hybrid Retriever)의 데이터 처리 과정에 대한 설명으로 옳은 것은 무엇입니까?",
+        "options": [
+          "지식 그래프의 정형 데이터만 추출하여 LLM에 전달한다.",
+          "벡터 저장소의 비정형 텍스트 검색 결과만 사용하여 답변을 생성한다.",
+          "지식 그래프에서 추출한 정형 데이터와 벡터 저장소에서 검색한 비정형 데이터를 결합하여 최종 컨텍스트를 구성한다.",
+          "엔티티 추출 과정 없이 질문 전체를 지식 그래프에 직접 입력하여 검색한다."
+        ],
+        "correctIndex": 2,
+        "explanation": "하이브리드 시스템은 지식 그래프(Structured Data)와 벡터 저장소(Unstructured Data)에서 각각 관련 정보를 가져온 뒤, 이를 하나로 합쳐서 LLM의 프롬프트에 전달함으로써 최적의 답변을 생성합니다."
+      },
+      {
+        "id": 1,
+        "level": "고급",
+        "question": "강의에서 설명된 LangChain의 `LLMGraphTransformer`를 활용하여 비구조화된 텍스트를 지식 그래프로 변환하고 저장하는 과정에 대한 설명으로 가장 적절하지 않은 것은?",
+        "options": [
+          "LLMGraphTransformer는 텍스트에서 엔티티와 관계를 추출하는 복잡한 수동 코딩 과정을 추상화하여 제공한다.",
+          "base_entity_label 매개변수를 True로 설정하면 노드에 추가적인 엔티티 레이블이 부여되어 인덱싱 및 쿼리 성능이 향상된다.",
+          "include_source 매개변수를 True로 설정하면 생성된 노드를 원본 문서와 연결하여 데이터의 추적 가능성을 높여준다.",
+          "Neo4j의 add_graph_documents 함수는 반드시 사전에 정의된 Cypher 쿼리 템플릿이 있어야만 그래프 데이터를 저장할 수 있다."
+        ],
+        "correctIndex": 3,
+        "explanation": "강의에 따르면, LangChain의 LLMGraphTransformer와 Neo4j 통합 기능을 사용하면 개발자가 수동으로 Cypher 쿼리를 작성하지 않아도 변환된 그래프 문서를 자동으로 데이터베이스에 추가하고 저장할 수 있도록 추상화되어 있습니다."
+      },
+      {
+        "id": 2,
+        "level": "고급",
+        "question": "하이브리드 리트리버(Hybrid Retriever)를 구현할 때, 구조화된 데이터(지식 그래프)와 비구조화된 데이터(벡터 스토어)를 결합하는 방식에 대한 설명으로 옳은 것은?",
+        "options": [
+          "벡터 검색을 통해 얻은 텍스트 청크만을 컨텍스트로 사용하고, 지식 그래프는 엔티티 추출 용도로만 제한한다.",
+          "질문에서 추출된 엔티티의 인접 노드(Neighborhood) 정보와 벡터 검색을 통한 유사 문서 내용을 합쳐서 최종 컨텍스트를 구성한다.",
+          "지식 그래프 검색 결과가 존재할 경우, 정확도를 위해 벡터 검색 결과는 자동으로 폐기한다.",
+          "Neo4jVector.from_existing_graph 메서드는 오직 키워드 기반의 검색만 지원하며 벡터 유사도 검색은 수행하지 않는다."
+        ],
+        "correctIndex": 1,
+        "explanation": "하이브리드 RAG의 핵심은 지식 그래프에서 가져온 구조화된 정보(엔티티와 그 관계/이웃 노드)와 벡터 스토어에서 가져온 비구조화된 정보(유사 텍스트 청크)를 결합하여 LLM에 더 풍부하고 정확한 컨텍스트를 제공하는 것입니다."
+      },
+      {
+        "id": 3,
+        "level": "고급",
+        "question": "강의에서 구현된 RAG 체인에서 대화 기록(Chat History)을 관리하기 위해 사용된 `RunnableBranch`와 프롬프트 전략에 대한 설명으로 옳은 것은?",
+        "options": [
+          "RunnableBranch는 항상 이전 대화 내용을 무시하고 현재 질문에만 집중하도록 설계되었다.",
+          "단순한 키워드 검색을 위해 모든 질문을 벡터 전용 쿼리로 강제 변환하는 역할을 한다.",
+          "대화 기록의 존재 여부에 따라 검색 쿼리를 조정하거나 기존 쿼리를 그대로 사용하여 대화의 맥락을 유지한다.",
+          "프롬프트 템플릿은 오직 지식 그래프에서 추출된 데이터만을 바탕으로 답변하도록 제한되어야 한다."
+        ],
+        "correctIndex": 2,
+        "explanation": "RunnableBranch는 대화의 흐름을 제어하는 도구로, 이전 대화 기록이 있을 경우 이를 반영하여 질문을 재구성하거나 맥락을 파악함으로써 후속 질문(Follow-up questions)에도 정확하게 답변할 수 있는 기능을 제공합니다."
+      }
+    ]
+  },
+  {
+    "sourceName": "Cache: g4w8k898clbhqy6w64lm0vijnpll7vmbhr8h2uqs",
+    "quizzes": [
+      {
+        "id": 1,
+        "level": "초급",
+        "question": "지식 그래프(Knowledge Graph, KG)에 대한 설명으로 가장 적절한 것은 무엇인가요?",
+        "options": [
+          "데이터를 단순히 표(Table) 형식으로만 저장하는 방식이다.",
+          "특정 도메인의 사실과 관계를 구조화하여 표현한 것이다.",
+          "이미지 데이터를 압축하여 저장하기 위한 기술이다.",
+          "오직 수동으로만 데이터를 입력해야 하는 시스템이다."
+        ],
+        "correctIndex": 1,
+        "explanation": "지식 그래프는 특정 도메인 내의 사실과 관계를 구조화하여 표현함으로써, 기계가 인간과 유사한 방식으로 세상을 이해하고 추론할 수 있게 돕는 도구입니다."
+      },
+      {
+        "id": 2,
+        "level": "초급",
+        "question": "지식 그래프의 가장 기본이 되는 구성 단위인 '트리플(Triple)'의 3요소로 올바르게 짝지어진 것은 무엇인가요?",
+        "options": [
+          "엔티티, 속성, 라벨",
+          "데이터, 알고리즘, 결과",
+          "주체(Subject), 술어(Predicate), 객체(Object)",
+          "노드, 엣지, 그래프"
+        ],
+        "correctIndex": 2,
+        "explanation": "트리플은 '알버트 아인슈타인(주체) - 공부했다(술어) - 물리학(객체)'과 같이 세 부분으로 구성된 지식 그래프의 기본 빌딩 블록입니다."
+      },
+      {
+        "id": 3,
+        "level": "초급",
+        "question": "지식 그래프의 구조에서 엔티티의 유형, 관계, 속성을 정의하는 '지도' 또는 '스키마' 역할을 하는 개념은 무엇인가요?",
+        "options": [
+          "온톨로지(Ontology)",
+          "텍소노미(Taxonomy)",
+          "엣지(Edge)",
+          "엔티티(Entity)"
+        ],
+        "correctIndex": 0,
+        "explanation": "온톨로지(Ontology)는 지식 그래프의 스키마로서, 어떤 유형의 엔티티와 관계, 속성이 존재하는지 정의하는 맵 역할을 합니다."
+      },
+      {
+        "id": 4,
+        "level": "초급",
+        "question": "지식 그래프를 사용할 때 얻을 수 있는 장점이 아닌 것은 무엇인가요?",
+        "options": [
+          "서로 다른 형태의 데이터를 통합하기 용이하다.",
+          "복잡한 관계에 대한 쿼리(질의)가 가능하다.",
+          "기존 데이터로부터 새로운 지식을 추론할 수 있다.",
+          "데이터 규모가 커져도 시스템 복잡도가 전혀 증가하지 않는다."
+        ],
+        "correctIndex": 3,
+        "explanation": "강의에서는 대규모 지식 그래프를 관리하고 처리할 때 확장성(Scalability)과 복잡성(Complexity)이 증가하는 것이 주요 도전 과제 중 하나라고 언급했습니다."
+      },
+      {
+        "id": 1,
+        "level": "중급",
+        "question": "지식 그래프(Knowledge Graph)의 기본 빌딩 블록인 '트리플(Triple)'을 구성하는 세 가지 요소로 올바르게 짝지어진 것은 무엇입니까?",
+        "options": [
+          "주어(Subject) - 술어(Predicate) - 목적어(Object)",
+          "노드(Node) - 속성(Attribute) - 라벨(Label)",
+          "엔티티(Entity) - 계층(Hierarchy) - 분류(Taxonomy)",
+          "데이터(Data) - 스키마(Schema) - 통합(Integration)"
+        ],
+        "correctIndex": 0,
+        "explanation": "강의에 따르면 트리플은 지식 그래프의 가장 기본적인 구성 단위이며, '알버트 아인슈타인(주어) - 공부했다(술어) - 물리학(목적어)'과 같이 주어, 술어, 목적어로 구성됩니다."
+      },
+      {
+        "id": 2,
+        "level": "중급",
+        "question": "지식 그래프의 구조적 요소 중 '온톨로지(Ontology)'와 '분류 체계(Taxonomy)'에 대한 설명으로 옳은 것은 무엇입니까?",
+        "options": [
+          "온톨로지는 개별 엔티티에 붙이는 태그이며, 분류 체계는 데이터의 정확도를 의미한다.",
+          "온톨로지는 엔티티 유형과 관계를 정의하는 스키마(지도)이며, 분류 체계는 엔티티의 계층적 분류를 의미한다.",
+          "온톨로지는 수동으로 데이터를 입력하는 방식이며, 분류 체계는 자동화된 추출 방식을 의미한다.",
+          "두 용어 모두 데이터의 보안 및 프라이버시를 관리하는 프레임워크를 의미한다."
+        ],
+        "correctIndex": 1,
+        "explanation": "강의에서 온톨로지는 엔티티의 유형, 관계, 속성을 정의하는 스키마 또는 맵(Mapping)으로 정의되었으며, 분류 체계(Taxonomy)는 엔티티들의 계층적인 분류를 의미한다고 설명되었습니다."
+      },
+      {
+        "id": 3,
+        "level": "중급",
+        "question": "강의에서 언급된 지식 그래프의 장점과 도전 과제(Challenges)에 대한 설명 중 적절하지 않은 것은 무엇입니까?",
+        "options": [
+          "장점: 서로 다른 유형의 데이터(이종 데이터)를 하나의 통합된 프레임워크로 통합할 수 있다.",
+          "장점: 관계 중심의 구조 덕분에 SQL 데이터베이스보다 복잡한 관계 쿼리를 수행하기 용이하다.",
+          "도전 과제: 지식 그래프의 규모가 커지더라도 관리 및 처리의 복잡성은 거의 증가하지 않는다.",
+          "도전 과제: 대규모 지식 그래프에서 정확하고 신뢰할 수 있는 데이터 품질을 유지하는 것은 어렵다."
+        ],
+        "correctIndex": 2,
+        "explanation": "강의에서는 지식 그래프의 도전 과제 중 하나로 '확장성(Scalability)'을 언급하며, 대규모 지식 베이스를 관리하고 처리하는 것이 매우 복잡하고 어려울 수 있다고 강조했습니다. 따라서 복잡성이 증가하지 않는다는 설명은 틀린 것입니다."
+      },
+      {
+        "id": 1,
+        "level": "고급",
+        "question": "지식 그래프(Knowledge Graph)의 구성 요소와 구조적 특징에 대한 설명 중 옳지 않은 것은 무엇입니까?",
+        "options": [
+          "트리플(Triple)은 주어(Subject), 술어(Predicate), 목적어(Object)로 구성되며 지식 그래프의 기본 빌딩 블록이다.",
+          "온톨로지(Ontology)는 엔티티의 유형, 관계, 속성을 정의하는 일종의 데이터 스키마 또는 지도로 작동한다.",
+          "엣지(Edge)는 엔티티 간의 관계를 나타내며, 노드(Node)와 달리 속성(Attribute)을 가질 수 없다.",
+          "분류체계(Taxonomy)는 지식 그래프 내 엔티티들을 계층적으로 분류하여 구조화하는 역할을 한다."
+        ],
+        "correctIndex": 2,
+        "explanation": "강의 내용에 따르면 엣지(Edge)는 엔티티 간의 관계를 정의할 뿐만 아니라, 레이블(Label)이나 속성(Property/Attribute)과 같은 메타데이터를 가질 수 있습니다. 따라서 엣지가 속성을 가질 수 없다는 설명은 틀린 것입니다."
+      },
+      {
+        "id": 2,
+        "level": "고급",
+        "question": "지식 그래프가 인공지능(AI) 및 검색 엔진에서 기존의 관계형 데이터베이스(SQL)보다 유리한 이유로 가장 적절한 것은 무엇입니까?",
+        "options": [
+          "데이터 소스가 다양해질수록 데이터 품질 관리가 자동으로 이루어지기 때문이다.",
+          "엔티티 간의 복잡한 관계를 탐색(Traversing)하여 맥락을 이해하고, 기존 데이터로부터 새로운 지식을 추론(Reasoning)할 수 있기 때문이다.",
+          "대규모 지식 그래프를 관리할 때 SQL보다 시스템 구축 및 유지 관리 복잡도가 현저히 낮기 때문이다.",
+          "수동 입력 방식만을 사용하여 데이터의 정확성과 프라이버시를 완벽하게 보장할 수 있기 때문이다."
+        ],
+        "correctIndex": 1,
+        "explanation": "지식 그래프의 핵심 장점은 그래프 기반 구조를 통해 엔티티 간의 복잡한 관계를 쉽게 탐색하고, 정형화된 지식을 바탕으로 기계가 맥락을 이해하거나 새로운 지식을 추론할 수 있게 함으로써 AI 시스템의 성능을 높이는 데 있습니다."
+      },
+      {
+        "id": 3,
+        "level": "고급",
+        "question": "지식 그래프 구축 및 운영 시 직면하게 되는 도전 과제(Challenges)에 대한 설명으로 가장 적절한 것은?",
+        "options": [
+          "지식 그래프는 구조화된 데이터만을 다루기 때문에 비정형 데이터 소스에서의 정보 추출은 불가능하다.",
+          "클라우드 소싱을 통한 데이터 수집은 항상 정확한 데이터 품질을 보장하므로 검증 과정이 필요 없다.",
+          "대규모 지식 기반을 효율적으로 처리하고 관리하는 과정에서 확장성(Scalability) 문제가 발생할 수 있다.",
+          "온톨로지와 분류체계를 설계할 때 복잡성이 증가하면 데이터 통합의 정확도는 오히려 낮아진다."
+        ],
+        "correctIndex": 2,
+        "explanation": "지식 그래프의 주요 도전 과제 중 하나는 확장성(Scalability)입니다. 매우 큰 규모의 지식 기반을 효율적으로 관리하고 프로세싱하는 것은 기술적으로 복잡하고 어려운 작업입니다. 또한 데이터 품질 유지, 복잡한 온톨로지 관리, 데이터 프라이버시 보호 등도 주요 과제로 언급되었습니다."
+      }
+    ]
+  }
+]

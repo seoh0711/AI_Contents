@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>실습형 워크북 자동 생성</title>
+    <link rel="stylesheet" href="shared/common.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .workbook-page {
+            background: white;
+            padding: 30px;
+            border: 1px solid #ccc;
+            margin-bottom: 20px;
+        }
+        /* ... existing styles ... */
+        .tab-group { display: flex; gap: 5px; margin-bottom: 10px; }
+        .tab-group .btn { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+        .tab-group .btn.active { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+        .btn-sm { padding: 5px 10px; font-size: 0.85em; }
+        .practice-box {
+            border: 2px dashed #aaa;
+            padding: 20px;
+            margin: 15px 0;
+            min-height: 100px;
+            background: #fafafa;
+        }
+        .checklist-item {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>✍️ 실습형 워크북 자동 생성</h1>
+            <div class="header-controls">
+                <a href="../index.html" class="icon-btn" title="홈으로">
+                    <i class="fa-solid fa-house"></i>
+                </a>
+                <button id="themeToggle" class="icon-btn" title="테마 변경">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="card">
+            <div class="form-group">
+                <label>입력 소스</label>
+                <div class="tab-group">
+                    <button class="btn btn-sm active" id="btnSourceText" onclick="setSourceMode('text')">직접 입력/파일</button>
+                    <button class="btn btn-sm btn-outline" id="btnSourceCache" onclick="setSourceMode('cache')">캐싱된 데이터</button>
+                </div>
+
+                <div id="sourceTextMode">
+                <div class="file-upload-container" style="margin-bottom: 10px;">
+                    <label for="fileInput" class="btn btn-secondary" style="cursor: pointer; display: inline-block;">
+                            📂 강의 노트 파일 업로드
+                    </label>
+                    <input type="file" id="fileInput" multiple accept=".txt,.md,.html,.json" style="display: none;" onchange="handleFiles()">
+                    <span id="fileCount" style="margin-left: 10px; font-size: 0.9em; color: #666;"></span>
+                </div>
+                <textarea id="inputScript" placeholder="실습 워크북을 만들 강의 내용을 입력하거나 파일을 업로드하세요..."></textarea>
+                </div>
+
+                <div id="sourceCacheMode" style="display: none;">
+                    <div id="cacheSelectorContainer"></div>
+                    <div style="font-size: 0.9em; color: #666; margin-top: 5px;">
+                        * 01번 도구 등에서 저장한 캐시 데이터를 불러와 분석합니다.
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="generateWorkbook()">워크북 생성</button>
+        </div>
+
+        <div id="loading" class="loading">
+            AI가 실습 과제와 체크리스트를 고안 중입니다... 🛠️
+        </div>
+
+        <div id="resultSection" class="hidden">
+            <div id="workbookContainer" class="workbook-page"></div>
+        </div>
+    </div>
+
+    <script src="shared/api_client.js"></script>
+    <script src="shared/theme.js"></script>
+    <script>
+        async function handleFiles() {
+            const fileInput = document.getElementById('fileInput');
+            const textarea = document.getElementById('inputScript');
+            const fileCountSpan = document.getElementById('fileCount');
+            const files = fileInput.files;
+
+            if (files.length === 0) {
+                fileCountSpan.textContent = '';
+                return;
+            }
+
+            fileCountSpan.textContent = `${files.length}개 파일 선택됨`;
+            
+            // 기존 내용이 있으면 줄바꿈 추가
+            let combinedContent = textarea.value ? textarea.value + '\n\n' : '';
+            
+            for (let i = 0; i < files.length; i++) {
+                try {
+                    const text = await readFileAsText(files[i]);
+                    combinedContent += `--- 파일: ${files[i].name} ---\n${text}\n\n`;
+                } catch (err) {
+                    console.error(`파일 읽기 실패 (${files[i].name}):`, err);
+                    alert(`파일 '${files[i].name}'을(를) 읽는 중 오류가 발생했습니다.`);
+                }
+            }
+
+            textarea.value = combinedContent;
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(e);
+                reader.readAsText(file);
+            });
+        }
+
+        let selectedCacheName = null;
+        let allResults = []; // 다중 결과 저장용
+
+        function setSourceMode(mode) {
+            if (mode === 'text') {
+                document.getElementById('sourceTextMode').style.display = 'block';
+                document.getElementById('sourceCacheMode').style.display = 'none';
+                document.getElementById('btnSourceText').classList.add('active');
+                document.getElementById('btnSourceText').classList.remove('btn-outline');
+                document.getElementById('btnSourceCache').classList.remove('active');
+                document.getElementById('btnSourceCache').classList.add('btn-outline');
+                selectedCacheName = null;
+            } else {
+                document.getElementById('sourceTextMode').style.display = 'none';
+                document.getElementById('sourceCacheMode').style.display = 'block';
+                document.getElementById('btnSourceText').classList.remove('active');
+                document.getElementById('btnSourceText').classList.add('btn-outline');
+                document.getElementById('btnSourceCache').classList.add('active');
+                document.getElementById('btnSourceCache').classList.remove('btn-outline');
+                
+                aiClient.renderCacheSelector('cacheSelectorContainer', (val) => {
+                    selectedCacheName = val;
+                });
+            }
+        }
+
+        async function generateWorkbook() {
+            let input = '';
+            if (!selectedCacheName) {
+                input = document.getElementById('inputScript').value;
+                if (!input.trim()) return alert('내용을 입력해주세요.');
+            }
+
+            const systemPrompt = `당신은 워크숍 진행자입니다. 강의 내용을 바탕으로 참가자들이 직접 참여할 수 있는 워크북(HTML)을 만들어주세요. 모든 내용은 한국어로 작성해주세요.
+            
+            [포함 요소]
+            1. 오늘의 목표
+            2. 이론 요약
+            3. [실습 1] 빈칸 채우기 또는 생각 적기
+            4. [실습 2] 액션 플랜 수립하기 (표 형태 등)
+            5. 자가 점검 체크리스트
+            
+            응답은 HTML 태그로만 작성해주세요. (스타일 포함)
+            `;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultSection').classList.add('hidden');
+            const container = document.getElementById('workbookContainer');
+            container.innerHTML = '';
+            allResults = []; // 초기화
+
+            try {
+                const processItem = async (content, cacheName = null, displayName = 'Result') => {
+                    document.getElementById('loading').innerHTML = `<strong>${displayName}</strong> 워크북 생성 중... 🛠️`;
+
+                    let result;
+                    if (cacheName) {
+                        result = await aiClient.generate(systemPrompt, "", cacheName);
+                    } else {
+                        result = await aiClient.generate(systemPrompt, content);
+                    }
+                    result = result.replace(/```html/g, '').replace(/```/g, '').trim();
+                    
+                    const resultData = { sourceName: displayName, content: result };
+                    allResults.push(resultData);
+                    renderWorkbookItem(resultData, allResults.length - 1);
+                };
+
+                if (selectedCacheName) {
+                    const caches = aiClient.getCachedList();
+                    // displayName에서 문서 번호 추출 함수
+                    const extractDocNumber = (displayName) => {
+                        let name = displayName.replace(/_{cached}$/, '');
+                        const videoMatch = name.match(/video\d+/i);
+                        if (videoMatch) {
+                            return videoMatch[0];
+                        }
+                        return name.replace(/\.[^.]*$/, '').replace(/^.*[\/\\]/, '');
+                    };
+                    
+                    if (Array.isArray(selectedCacheName)) {
+                        for (const name of selectedCacheName) {
+                            const info = caches.find(c => c.name === name);
+                            const displayName = info ? info.displayName : 'Cached Data';
+                            const docNumber = extractDocNumber(displayName);
+                            await processItem('', name, docNumber);
+                        }
+                    } else {
+                        const info = caches.find(c => c.name === selectedCacheName);
+                        const displayName = info ? info.displayName : 'Cached Data';
+                        const docNumber = extractDocNumber(displayName);
+                        await processItem('', selectedCacheName, docNumber);
+                    }
+                } else {
+                    await processItem(input, null, 'Direct Input');
+                }
+                
+                document.getElementById('resultSection').classList.remove('hidden');
+            } catch (error) {
+                console.error(error);
+                alert('생성 중 오류 발생: ' + error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('loading').innerText = 'AI가 실습 과제와 체크리스트를 고안 중입니다... 🛠️';
+            }
+        }
+
+        function renderWorkbookItem(data, index) {
+            const container = document.getElementById('workbookContainer');
+            const wrapper = document.createElement('div');
+            wrapper.className = 'workbook-item';
+            wrapper.style.marginBottom = '40px';
+            if (index > 0) {
+                wrapper.style.borderTop = '2px dashed #ddd';
+                wrapper.style.paddingTop = '40px';
+            }
+
+            const uniqueId = `workbook-${index}`;
+
+            wrapper.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                    <h3 style="margin:0; color:var(--primary-color);">#${index + 1}. ${data.sourceName}</h3>
+                    <div>
+                        <button class="btn btn-sm btn-outline" onclick="saveSingleResult(${index}, 'md')">MD 저장</button>
+                        <button class="btn btn-sm btn-outline" onclick="saveSingleResult(${index}, 'json')">JSON 저장</button>
+                    </div>
+                </div>
+                <div class="workbook-content-wrapper" id="${uniqueId}">
+                    ${data.content}
+                </div>
+            `;
+            
+            container.appendChild(wrapper);
+        }
+
+        function saveSingleResult(index, format) {
+            const data = allResults[index];
+            if (!data) return;
+
+            let content, filename;
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+            const safeName = data.sourceName.replace(/[<>:"/\\|?*]/g, '').substring(0, 20);
+            
+            // Temporary element to extract text
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = data.content;
+
+            if (format === 'json') {
+                const jsonData = {
+                    source: data.sourceName,
+                    html_content: data.content,
+                    text_content: tempDiv.innerText,
+                    timestamp: new Date().toISOString()
+                };
+                content = JSON.stringify(jsonData, null, 2);
+                filename = `workbook_${safeName}_${timestamp}.json`;
+            } else if (format === 'md') {
+                content = `# 워크북: ${data.sourceName}\n\n${tempDiv.innerText}`; 
+                filename = `workbook_${safeName}_${timestamp}.md`;
+            }
+
+            const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/markdown' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+    </script>
+</body>
+</html>
+

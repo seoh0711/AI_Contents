@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>강의→전자책 워크플로 생성기</title>
+    <link rel="stylesheet" href="shared/common.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Markdown & Mermaid Support -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            --step-active: #2563eb;
+            --step-inactive: #e5e7eb;
+        }
+        .workflow-steps {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        .workflow-steps::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--step-inactive);
+            z-index: 0;
+            transform: translateY(-50%);
+        }
+        .step {
+            background: white;
+            z-index: 1;
+            padding: 5px 15px;
+            border: 2px solid var(--step-inactive);
+            border-radius: 20px;
+            font-weight: bold;
+            color: #9ca3af;
+            transition: all 0.3s;
+        }
+        .step.active {
+            border-color: var(--step-active);
+            color: var(--step-active);
+            background: #eff6ff;
+        }
+        .step.completed {
+            background: var(--step-active);
+            border-color: var(--step-active);
+            color: white;
+        }
+
+        .file-list {
+            border: 1px solid #ddd;
+            padding: 10px;
+            border-radius: 5px;
+            max-height: 200px;
+            overflow-y: auto;
+            background: #f9fafb;
+        }
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9em;
+        }
+        .file-item:last-child { border-bottom: none; }
+
+        .preview-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+            overflow-x: auto;
+        }
+        .tab-btn {
+            padding: 8px 15px;
+            border: 1px solid transparent;
+            border-bottom: none;
+            cursor: pointer;
+            background: #f3f4f6;
+            border-radius: 5px 5px 0 0;
+            white-space: nowrap;
+        }
+        .tab-btn.active {
+            background: white;
+            border-color: #ddd;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .markdown-preview {
+            border: 1px solid #ddd;
+            padding: 30px;
+            background: white;
+            min-height: 400px;
+            line-height: 1.7;
+        }
+        .markdown-preview h1, .markdown-preview h2 { border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .markdown-preview img { max-width: 100%; border-radius: 5px; }
+        .markdown-preview pre { background: #f1f5f9; padding: 15px; border-radius: 5px; overflow-x: auto; }
+        
+        /* Image Prompt Style */
+        .img-prompt-container {
+            background: #fffbeb;
+            border: 1px dashed #f59e0b;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .img-prompt-text {
+            color: #b45309;
+            font-size: 0.9em;
+            flex: 1;
+        }
+        .generated-image img {
+            max-width: 100%;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            cursor: pointer;
+        }
+        .mermaid-container {
+            position: relative;
+            margin: 20px 0;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px;
+        }
+        .mermaid-regen-btn {
+            display: block;
+            margin: 10px auto 0;
+            font-size: 0.8em;
+        }
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 0.85em;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .log-area {
+            font-family: monospace;
+            font-size: 0.85em;
+            color: #666;
+            background: #f8fafc;
+            padding: 10px;
+            border-radius: 5px;
+            max-height: 150px;
+            overflow-y: auto;
+            margin-top: 10px;
+            border: 1px solid #e2e8f0;
+        }
+        .log-entry { margin-bottom: 4px; }
+        .log-time { color: #999; margin-right: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📘 전자책 생성 워크플로</h1>
+            <div class="header-controls">
+                <a href="../index.html" class="icon-btn" title="홈으로">
+                    <i class="fa-solid fa-house"></i>
+                </a>
+                <button id="themeToggle" class="icon-btn" title="테마 변경">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+            <p class="subtitle">강의 자료를 분석하여 전문가 페르소나의 전자책으로 변환합니다.</p>
+        </header>
+
+        <!-- Progress Steps -->
+        <div class="workflow-steps">
+            <div class="step active" id="step1">1. 설정 및 데이터</div>
+            <div class="step" id="step2">2. 초안 생성</div>
+            <div class="step" id="step3">3. 내용 강화</div>
+            <div class="step" id="step4">4. 완료</div>
+        </div>
+
+        <div class="grid-2">
+            <!-- Left Panel: Controls -->
+            <div class="card">
+                <h3>🛠️ 설정</h3>
+                <div class="form-group">
+                    <label>책 제목</label>
+                    <input type="text" id="bookTitle" value="나만의 AI 강의" placeholder="제목 입력">
+                </div>
+                <div class="form-group">
+                    <label>페르소나 설정</label>
+                    <input type="text" id="persona" value="친절하고 전문적인 테크니컬 라이터" placeholder="예: 20년차 개발자, 친절한 선생님">
+                </div>
+                
+                <hr>
+                
+                <h3>📂 데이터 수집 (Data Ingestion)</h3>
+                <div class="form-group">
+                    <label>강의 원고 파일 (다중 선택 가능)</label>
+                    <input type="file" id="fileInput" multiple accept=".txt,.md,.html" onchange="handleFileSelect(event)">
+                    <small>파일명 순으로 자동 정렬되어 챕터가 구성됩니다.</small>
+                </div>
+                <div id="fileList" class="file-list">
+                    <div style="text-align:center; color:#999; padding:20px;">파일을 선택해주세요.</div>
+                </div>
+
+                <div class="form-group" style="margin-top:20px;">
+                    <div style="display:flex; gap:10px; margin-bottom:5px;">
+                        <button class="btn btn-secondary" id="tocBtn" onclick="generateTOCOnly()" style="flex:1;" disabled>
+                            📋 목차 먼저 기획
+                        </button>
+                        <button class="btn btn-primary" id="startBtn" onclick="startWorkflow()" style="flex:1;" disabled>
+                            🚀 초안 생성
+                        </button>
+                    </div>
+                    
+                    <button class="btn btn-secondary full-width hidden" id="refineBtn" onclick="startRefinement()">
+                        ✨ 내용 강화 및 이미지 제안 추가
+                    </button>
+                    <button class="btn full-width" onclick="downloadAll()" style="margin-top:5px;">
+                        💾 전체 다운로드 (.md)
+                    </button>
+                    <button class="btn full-width" onclick="downloadJSON()" style="margin-top:5px;">
+                        💾 전체 다운로드 (.json)
+                    </button>
+                </div>
+
+                <div id="logArea" class="log-area"></div>
+            </div>
+
+            <!-- Right Panel: Preview -->
+            <div class="card">
+                <div class="preview-tabs" id="tabs">
+                    <button class="tab-btn" onclick="switchTab('toc')">Table of Contents</button>
+                    <button class="tab-btn active" onclick="switchTab('prologue')">Prologue</button>
+                    <button class="tab-btn" onclick="switchTab('chapters')">Chapters</button>
+                    <button class="tab-btn" onclick="switchTab('epilogue')">Epilogue</button>
+                </div>
+                
+                <div id="previewArea" class="markdown-preview">
+                    <p style="color:#999; text-align:center; padding-top:100px;">
+                        생성된 내용이 여기에 표시됩니다.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="shared/api_client.js"></script>
+    <script src="shared/theme.js"></script>
+    <script>
+        // Mermaid Init
+        mermaid.initialize({ startOnLoad: false });
+
+        // State
+        let files = [];
+        let generatedContent = {
+            toc: '',
+            prologue: '',
+            chapters: [], // { title, content, originalFile }
+            epilogue: ''
+        };
+        let currentTab = 'prologue';
+
+        // --- 1. Data Ingestion ---
+
+        function handleFileSelect(event) {
+            const fileList = event.target.files;
+            files = Array.from(fileList).sort((a, b) => a.name.localeCompare(b.name));
+            
+            renderFileList();
+            
+            if (files.length > 0) {
+                document.getElementById('tocBtn').disabled = false;
+                document.getElementById('startBtn').disabled = false;
+                log(`📂 ${files.length}개 파일 로드 및 정렬 완료.`);
+            }
+        }
+
+        function renderFileList() {
+            const listEl = document.getElementById('fileList');
+            listEl.innerHTML = files.map((f, i) => `
+                <div class="file-item">
+                    <span>📄 ${f.name}</span>
+                    <span style="color:#999; font-size:0.8em;">${(f.size/1024).toFixed(1)}KB</span>
+                </div>
+            `).join('');
+        }
+
+        // --- 2. Workflow Logic ---
+
+        const SYSTEM_INSTRUCTION = `
+당신은 기술 문서 전문 테크니컬 라이터입니다.
+개발자를 위한 전문적이고 친절한 '온보딩 가이드(Onboarding Guide)'를 작성하는 것이 목표입니다.
+
+[작성 원칙]
+1. 독자: 신규 입사자 또는 해당 기술을 처음 접하는 동료 개발자.
+2. 톤앤매너: 전문적이지만 이해하기 쉽게, 친절하고 명확하게.
+3. 구조: 마크다운(Markdown) 형식을 사용하여 가독성 높게 작성.
+4. 내용: 제공된 원본 문서의 내용을 충실히 반영하되, 온보딩 문서의 목적에 맞게 재구성.
+`;
+
+        async function generateTOCOnly() {
+            if (files.length === 0) return alert('파일을 선택해주세요.');
+            
+            const tocBtn = document.getElementById('tocBtn');
+            let isRegenerate = false;
+            
+            // 이미 생성된 상태에서 다시 누른 경우 확인
+            if (generatedContent.toc) {
+                if (!confirm('목차를 다시 생성하시겠습니까?\n기존 목차는 덮어씌워집니다.')) {
+                    return;
+                }
+                isRegenerate = true;
+                // 초기화: 시각적으로 지워진 것을 보여줌으로써 재생성 중임을 명확히 함
+                generatedContent.toc = '';
+                renderPreview();
+            }
+
+            tocBtn.disabled = true;
+            tocBtn.textContent = '⏳ 기획 중...';
+
+            try {
+                // TOC 생성 (재생성인 경우 true 전달하여 캐시 회피)
+                await generateTOC(isRegenerate);
+                
+                tocBtn.textContent = '📋 목차 재생성';
+                tocBtn.disabled = false; // 재생성 가능하게 활성화
+                
+                // startWorkflow 버튼은 활성화 상태 유지
+                log('✅ 목차 기획 완료. 내용을 확인하고 [초안 생성] 버튼을 눌러주세요.');
+            } catch (error) {
+                console.error(error);
+                log(`❌ 목차 생성 오류: ${error.message}`);
+                alert(`목차 생성 중 오류가 발생했습니다: ${error.message}`);
+                
+                // 에러 발생 시 원래 텍스트 복구 (생성된게 있으면 재생성, 없으면 기획)
+                tocBtn.textContent = generatedContent.toc ? '📋 목차 재생성' : '📋 목차 먼저 기획';
+                tocBtn.disabled = false;
+            }
+        }
+
+        async function startWorkflow() {
+            if (files.length === 0) return alert('파일을 선택해주세요.');
+            
+            updateStep(2);
+            
+            const startBtn = document.getElementById('startBtn');
+            const tocBtn = document.getElementById('tocBtn');
+            
+            startBtn.disabled = true;
+            tocBtn.disabled = true; // 진행 중에는 목차 재생성 불가
+            startBtn.textContent = '⏳ 생성 중...';
+
+            try {
+                // 0. TOC (Table of Contents) Planning
+                // 이미 목차가 생성되어 있다면 건너뜀
+                if (!generatedContent.toc) {
+                    await generateTOC();
+                } else {
+                    log('ℹ️ 기존에 기획된 목차를 사용하여 진행합니다.');
+                }
+
+                // 1. Prologue
+                await generatePrologue();
+
+                // 2. Chapters (Loop)
+                generatedContent.chapters = [];
+                
+                // 목차에서 챕터 정보 파싱
+                const plannedChapters = parseChaptersFromTOC(generatedContent.toc);
+                log(`📋 기획된 챕터 수: ${plannedChapters.length}개`);
+
+                if (files.length === 1 && plannedChapters.length > 0) {
+                    // [Case A] 단일 파일 -> 목차 기반으로 n개 챕터 생성
+                    log('ℹ️ 단일 파일 모드: 기획된 목차에 따라 여러 챕터를 생성합니다.');
+                    for (let i = 0; i < plannedChapters.length; i++) {
+                        // 동일한 파일을 소스로 사용하되, 챕터 제목을 지정하여 전달
+                        await generateChapter(files[0], i, plannedChapters[i]);
+                    }
+                } else {
+                    // [Case B] 다중 파일 -> 파일 개수만큼 챕터 생성 (기존 방식 유지)
+                    log('ℹ️ 다중 파일 모드: 각 파일별로 챕터를 생성합니다.');
+                    for (let i = 0; i < files.length; i++) {
+                        // 다중 파일일 때는 파일명 등을 기반으로 하므로 제목 오버라이드 없이 진행
+                        await generateChapter(files[i], i, null);
+                    }
+                }
+
+                // 3. Epilogue
+                await generateEpilogue();
+
+                log('✅ 초안 생성 완료! 내용 강화 단계를 진행할 수 있습니다.');
+                document.getElementById('refineBtn').classList.remove('hidden');
+                document.getElementById('startBtn').textContent = '✅ 초안 생성 완료';
+                
+            } catch (error) {
+                console.error(error);
+                log(`❌ 오류 발생: ${error.message}`);
+                alert(`생성 중 오류가 발생했습니다: ${error.message}`);
+                document.getElementById('startBtn').disabled = false;
+            }
+        }
+
+        function parseChaptersFromTOC(tocMarkdown) {
+            if (!tocMarkdown || typeof tocMarkdown !== 'string') return [];
+
+            // "## Chapter" 또는 "## 챕터" 등으로 시작하는 라인 추출
+            // 예: ## Chapter 1. 시작하기
+            const lines = tocMarkdown.split('\n');
+            const chapters = lines
+                .filter(line => /^(##\s+|###\s+)/.test(line.trim())) // ## 또는 ### 로 시작하는 헤더 허용
+                .map(line => line.trim().replace(/^(##\s+|###\s+)/, '')) // 헤더 마커 제거하고 제목만 반환
+                .filter(title => title.length > 0); // 빈 문자열 제거
+            
+            return chapters;
+        }
+
+        async function generateTOC(forceRefresh = false) {
+            log('📝 전체 목차(Table of Contents) 기획 중...');
+            
+            // 파일들의 개요 추출 (파일명 + 앞부분 일부)
+            const fileSummaries = await Promise.all(files.map(async (file, idx) => {
+                const content = await readFile(file);
+                return `[File ${idx+1}: ${file.name}]\n${content.substring(0, 1000)}...`;
+            }));
+
+            let prompt = `${SYSTEM_INSTRUCTION}
+            
+            제공된 강의 원고 파일들을 분석하여 전체 전자책의 **상세 목차(Detailed Table of Contents)**를 구성해주세요.
+            
+            [요구사항]
+            1. 마크다운 계층 구조를 명확히 사용하여 작성하세요.
+               - # [책 제목]
+               - ## Chapter N. [챕터 제목]
+                 - ### [소주제 1]
+                 - ### [소주제 2]
+            2. 각 챕터는 입력된 파일들의 내용을 기반으로 구성하되, 전체 논리적 흐름이 자연스럽게 이어지도록 기획하세요.
+            3. 단순히 파일명을 나열하지 말고, 독자가 흥미를 느낄 수 있는 매력적인 제목으로 다듬어주세요.
+            
+            [입력 파일 데이터]
+            ${fileSummaries.join('\n\n')}
+            `;
+
+            // 강제 재생성(캐시 회피)을 위해 프롬프트에 랜덤 주석 추가
+            if (forceRefresh) {
+                prompt += `\n<!-- Request ID: ${Date.now()} -->`;
+            }
+
+            const result = await aiClient.generate(prompt, "");
+            generatedContent.toc = cleanMarkdown(result);
+            
+            // 탭을 TOC로 전환하여 바로 보여줌
+            switchTab('toc'); 
+            log('✅ 전체 목차 구성 완료');
+        }
+
+        async function generatePrologue() {
+            log('📝 Prologue 생성 시작...');
+            const firstFileContent = await readFile(files[0]);
+            
+            const prompt = `${SYSTEM_INSTRUCTION}
+
+다음은 시리즈의 첫 번째 문서 내용입니다. 
+이 내용을 바탕으로 온보딩 가이드의 'Prologue'를 작성해주세요.
+
+[포함해야 할 내용]
+1. **강사/저자 소개**: 문서에 언급된 강사나 진행자에 대한 소개.
+2. **가이드 개요**: 이 온보딩 문서가 다루는 주제에 대한 전반적인 소개.
+3. **대상 독자**: 이 가이드가 필요한 사람.
+
+[문서 내용]
+${firstFileContent.substring(0, 30000)}
+            `;
+
+            const result = await aiClient.generate(prompt, "");
+            generatedContent.prologue = cleanMarkdown(result);
+            renderPreview();
+            log('✅ Prologue 생성 완료');
+        }
+
+        async function generateChapter(file, index, chapterTitleOverride = null) {
+            const chapterNum = index + 1;
+            
+            if (chapterTitleOverride) {
+                log(`📝 [${chapterTitleOverride}] 생성 중... (소스: '${file.name}')`);
+            } else {
+                log(`📝 Chapter ${chapterNum}/${files.length} ('${file.name}') 생성 중...`);
+            }
+            
+            const content = await readFile(file);
+
+            const targetTitle = chapterTitleOverride ? chapterTitleOverride : `Chapter ${chapterNum}`;
+
+            const prompt = `${SYSTEM_INSTRUCTION}
+
+[전체 기획 목차]
+${generatedContent.toc}
+
+현재 작성할 부분: **${targetTitle}** (참고 원본파일: '${file.name}')
+
+위 [전체 기획 목차]의 흐름과 구조를 엄격히 준수하여, 현재 챕터의 상세 내용을 작성해주세요.
+
+[작성 지침]
+1. **목차 일치**: 전체 목차에서 기획된 **${targetTitle}** 하위의 소주제(###)들을 빠짐없이 다루세요.
+   - 만약 입력 파일 전체 내용 중 이 챕터에 해당하는 내용이 일부분이라면, 해당 부분만 발췌하여 작성하세요.
+2. **내용 작성**:
+   - 원본 내용을 충실히 반영하되, 개발자가 이해하기 쉬운 온보딩 가이드 톤으로 재구성하세요.
+   - 코드 예제가 있다면 포맷팅을 잘 지켜주세요.
+   - 중요한 개념은 볼드체나 리스트로 강조하세요.
+3. **구조**:
+   - 시작은 반드시 '# ${targetTitle}' 형식으로 시작하세요.
+   - 본문은 '## [소주제]' 단위로 나누어 작성하세요.
+
+[분석할 원본 문서 내용]
+${content}
+            `;
+
+            const result = await aiClient.generate(prompt, "");
+            
+            let finalTitle = chapterTitleOverride 
+                ? chapterTitleOverride.replace(/^[#\s]+/, '') 
+                : file.name.replace(/\.[^/.]+$/, "");
+
+            generatedContent.chapters.push({
+                title: finalTitle,
+                content: cleanMarkdown(result),
+                originalFile: file.name
+            });
+            renderPreview();
+        }
+
+        async function generateEpilogue() {
+            log('📝 Epilogue 생성 시작...');
+            
+            // 전체 챕터 요약 데이터 생성
+            const allDocsSummary = generatedContent.chapters.map(ch => 
+                `[Chapter ${ch.title}]\n${ch.content.substring(0, 1000)}...`
+            ).join('\n\n');
+
+            const prompt = `${SYSTEM_INSTRUCTION}
+
+다음은 전체 강의/문서 시리즈의 요약 또는 내용들입니다.
+이를 바탕으로 온보딩 가이드의 'Epilogue'를 작성해주세요.
+
+[포함해야 할 내용]
+1. **전체 요약**: 전체 커리큘럼이나 문서 시리즈가 전달한 핵심 가치 요약.
+2. **마무리 인사**: 학습을 완료한 개발자에게 전하는 격려.
+3. **다음 단계**: (내용 유추 가능 시) 이후 학습하면 좋은 주제나 참고 자료.
+
+[전체 내용 데이터]
+${allDocsSummary}
+            `;
+
+            const result = await aiClient.generate(prompt, "");
+            generatedContent.epilogue = cleanMarkdown(result);
+            renderPreview();
+            log('✅ Epilogue 생성 완료');
+        }
+
+        // --- 3. Refinement Phase ---
+
+        async function startRefinement() {
+            updateStep(3);
+            const btn = document.getElementById('refineBtn');
+            btn.disabled = true;
+            btn.textContent = '✨ AI가 내용을 다듬고 시각화 요소를 추가 중...';
+
+            try {
+                // Refine Prologue
+                log('✨ Prologue 강화 중...');
+                generatedContent.prologue = await refineText(generatedContent.prologue, '프롤로그');
+                renderPreview();
+
+                // Refine Chapters
+                for (let i = 0; i < generatedContent.chapters.length; i++) {
+                    log(`✨ Chapter ${i + 1} 강화 중...`);
+                    generatedContent.chapters[i].content = await refineText(generatedContent.chapters[i].content, '챕터 본문');
+                    renderPreview();
+                }
+
+                // Refine Epilogue
+                log('✨ Epilogue 강화 중...');
+                generatedContent.epilogue = await refineText(generatedContent.epilogue, '에필로그');
+                renderPreview();
+
+                updateStep(4);
+                btn.textContent = '✨ 강화 완료 (다시 실행 가능)';
+                btn.disabled = false;
+                log('🎉 모든 작업이 완료되었습니다!');
+
+            } catch (error) {
+                console.error(error);
+                log(`❌ 강화 중 오류: ${error.message}`);
+                btn.disabled = false;
+            }
+        }
+
+        async function refineText(text, contextType) {
+            const persona = document.getElementById('persona').value;
+            const prompt = `
+                당신은 '${persona}'입니다.
+                입력된 ${contextType} 원고를 더 자연스럽고 읽기 쉽게 '윤문(Refinement)' 해주세요.
+
+                [핵심 지시사항]
+                1. **줄글 위주로 문맥 연결**: 딱딱한 개조식보다는 문장 간의 흐름이 자연스러운 줄글 형태로 다듬어주세요.
+                2. **풍부한 설명**: 설명이 부족한 부분은 살을 붙여 독자가 이해하기 쉽게 만드세요.
+                3. **이미지/도표 제안**: 
+                   - **필수**: Mermaid 코드는 반드시 아래와 같이 마크다운 코드 블록으로 감싸야 렌더링됩니다.
+                     \`\`\`mermaid
+                     graph TD
+                     A[시작] --> B[종료]
+                     \`\`\`
+                   - **중요**: Mermaid의 노드 텍스트와 이미지 프롬프트 설명은 모두 **한글**로 작성해야 합니다.
+                4. 기존 마크다운 구조(헤더 등)는 유지하되 내용은 개선하세요.
+                5. **불필요한 서두 제거**: 응답은 반드시 문서의 첫 번째 제목(# Chapter... 또는 # Prologue...)으로 시작해야 합니다. 그 앞의 인사말이나 사족은 절대 포함하지 마세요.
+            `;
+            
+            let result = await aiClient.generate(prompt, text);
+            return cleanMarkdown(result);
+        }
+
+        // --- Helpers ---
+
+        function readFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(e);
+                reader.readAsText(file);
+            });
+        }
+
+        function cleanMarkdown(text) {
+            text = text.trim();
+            // 1. Remove wrapping code blocks at the start (```markdown, ```html, etc.)
+            // We use a regex that matches ONLY at the very beginning of the string
+            text = text.replace(/^```[\w-]*\n/, '');
+            
+            // 2. Remove wrapping code blocks at the end
+            // We use a regex that matches ONLY at the very end of the string
+            text = text.replace(/\n```$/, '');
+            
+            return text.trim();
+        }
+
+        function log(msg) {
+            const area = document.getElementById('logArea');
+            const time = new Date().toLocaleTimeString();
+            area.innerHTML = `<div class="log-entry"><span class="log-time">[${time}]</span> ${msg}</div>` + area.innerHTML;
+        }
+
+        function updateStep(stepNum) {
+            document.querySelectorAll('.step').forEach((el, idx) => {
+                el.classList.remove('active', 'completed');
+                if (idx + 1 < stepNum) el.classList.add('completed');
+                if (idx + 1 === stepNum) el.classList.add('active');
+            });
+        }
+
+        // --- Preview & Render ---
+
+        function switchTab(tabName) {
+            currentTab = tabName;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            
+            const buttons = document.querySelectorAll('.tab-btn');
+            let found = false;
+
+            buttons.forEach(b => {
+                const btnText = b.innerText.toLowerCase();
+                const targetText = tabName.toLowerCase();
+                
+                if (btnText.includes(targetText) || 
+                   (targetText === 'toc' && btnText.includes('table of contents'))) {
+                    b.classList.add('active');
+                    found = true;
+                }
+            });
+
+            // 만약 텍스트 매칭으로 못 찾았고, 명시적인 클릭 이벤트 상황이라면 보조적으로 처리
+            // (단, 비동기 호출 등에서 전역 event 오염 방지를 위해 체크 강화)
+            if (!found && typeof window.event !== 'undefined' && window.event && window.event.target) {
+                const target = window.event.target;
+                if (target.classList && target.classList.contains && target.classList.contains('tab-btn')) {
+                    target.classList.add('active');
+                }
+            }
+
+            renderPreview();
+        }
+
+        function renderPreview() {
+            const area = document.getElementById('previewArea');
+            let mdContent = '';
+
+            if (currentTab === 'toc') {
+                mdContent = generatedContent.toc || '*아직 목차가 생성되지 않았습니다.*';
+            } else if (currentTab === 'prologue') {
+                mdContent = generatedContent.prologue || '*아직 생성되지 않았습니다.*';
+            } else if (currentTab === 'epilogue') {
+                mdContent = generatedContent.epilogue || '*아직 생성되지 않았습니다.*';
+            } else {
+                if (generatedContent.chapters.length === 0) {
+                    mdContent = '*아직 생성된 챕터가 없습니다.*';
+                } else {
+                    mdContent = generatedContent.chapters.map(ch => 
+                        `# [Chapter] ${ch.title}\n\n${ch.content}`
+                    ).join('\n\n---\n\n');
+                }
+            }
+
+            // Parse Markdown
+            let htmlContent = marked.parse(mdContent);
+            
+            // 1. Inject Image Generation Buttons
+            let imgIndex = 0;
+            htmlContent = htmlContent.replace(/\[IMAGE:\s*(.*?)\]/g, (match, prompt) => {
+                imgIndex++;
+                const id = `img-placeholder-${imgIndex}`;
+                // XSS 방지를 위해 따옴표 처리
+                const safePrompt = prompt.replace(/"/g, '&quot;');
+                return `
+                    <div id="${id}" class="img-prompt-container">
+                        <div class="img-prompt-text">🖼️ <b>AI 이미지 추천:</b> ${prompt}</div>
+                        <button class="btn btn-primary btn-sm" onclick="generateRealImage('${id}', '${safePrompt}')">🎨 생성하기</button>
+                    </div>
+                `;
+            });
+
+            area.innerHTML = htmlContent;
+
+            // 2. Add Mermaid Regenerate Buttons
+            const mermaidBlocks = area.querySelectorAll('.language-mermaid');
+            mermaidBlocks.forEach((block) => {
+                // marked.js renders: <pre><code class="language-mermaid">...</code></pre>
+                const pre = block.parentElement; 
+                if (pre.tagName === 'PRE') {
+                    const container = document.createElement('div');
+                    container.className = 'mermaid-container';
+                    
+                    // Wrap pre in container
+                    pre.parentNode.insertBefore(container, pre);
+                    container.appendChild(pre);
+
+                    // Add Regenerate Button
+                    const btn = document.createElement('button');
+                    btn.className = 'btn btn-outline btn-sm mermaid-regen-btn';
+                    btn.innerHTML = '🔄 다이어그램 다시 만들기';
+                    btn.onclick = () => regenerateMermaid(block);
+                    container.appendChild(btn);
+                }
+            });
+
+            // Render Mermaid
+            if (mdContent.includes('mermaid')) {
+                mermaid.init(undefined, area.querySelectorAll('.language-mermaid'));
+            }
+        }
+
+        // --- Image & Mermaid Actions ---
+
+        async function generateRealImage(containerId, prompt) {
+            const container = document.getElementById(containerId);
+            if(!container) return;
+            
+            const btn = container.querySelector('button');
+            const originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = '🎨 생성 중...';
+
+            try {
+                // api_client.js의 generateImage 사용
+                const imageUrl = await aiClient.generateImage(prompt);
+                
+                container.innerHTML = `
+                    <div class="generated-image" style="text-align:center;">
+                        <img src="${imageUrl}" alt="${prompt}" style="max-width:100%; margin-top:10px;">
+                        <div style="font-size:0.8em; color:#666; margin-top:5px;">${prompt}</div>
+                    </div>
+                `;
+            } catch (e) {
+                console.error(e);
+                alert('이미지 생성 실패: ' + e.message);
+                btn.disabled = false;
+                btn.innerText = originalText;
+            }
+        }
+
+        async function regenerateMermaid(codeBlock) {
+            const oldCode = codeBlock.innerText;
+            const btn = codeBlock.parentElement.parentElement.querySelector('.mermaid-regen-btn'); // pre -> container -> btn
+            
+            if(!confirm('다이어그램을 다시 생성하시겠습니까?')) return;
+
+            btn.disabled = true;
+            btn.innerText = '🔄 생성 중...';
+
+            try {
+                const prompt = `
+                    다음 Mermaid 코드에 오류가 있거나 개선이 필요합니다.
+                    문법을 준수하여 올바른 Mermaid 코드로 다시 작성해주세요.
+                    
+                    [요구사항]
+                    1. 설명 없이 **순수 Mermaid 코드만** 반환하세요.
+                    2. 다이어그램 내의 텍스트(노드 명 등)는 **한글**로 작성하세요.
+                    3. 마크다운 코드 블록(\`\`\`)을 사용하지 마세요.
+                    
+                    [기존 코드]
+                    ${oldCode}
+                `;
+                
+                // 텍스트 생성 API 사용
+                let newCode = await aiClient.generate(prompt, ""); 
+                
+                // 마크다운 제거 및 공백 정리
+                newCode = cleanMarkdown(newCode);
+                
+                // 혹시라도 'mermaid'로 시작하면 제거 (Mermaid 파서 오류 방지)
+                if (newCode.toLowerCase().startsWith('mermaid')) {
+                    newCode = newCode.substring(7).trim();
+                }
+
+                // 업데이트 및 렌더링
+                codeBlock.textContent = newCode;
+                codeBlock.removeAttribute('data-processed'); // 초기화
+                
+                // Mermaid 재실행
+                await mermaid.init(undefined, codeBlock);
+                
+                btn.disabled = false;
+                btn.innerText = '🔄 다이어그램 다시 만들기';
+                log('✅ 다이어그램이 재생성되었습니다.');
+            } catch (e) {
+                console.error(e);
+                alert('재생성 실패: ' + e.message);
+                btn.disabled = false;
+                btn.innerText = '🔄 다이어그램 다시 만들기';
+            }
+        }
+
+        function downloadAll() {
+            const title = document.getElementById('bookTitle').value;
+            let fullText = `# ${title}\n\n`;
+            
+            // TOC 포함 여부는 선택사항이지만, 전체 다운로드에 포함하는 것이 좋음
+            if (generatedContent.toc) {
+                fullText += `## Table of Contents\n\n${generatedContent.toc}\n\n---\n\n`;
+            }
+
+            fullText += `## Prologue\n\n${generatedContent.prologue}\n\n---\n\n`;
+            generatedContent.chapters.forEach(ch => {
+                fullText += `## ${ch.title}\n\n${ch.content}\n\n---\n\n`;
+            });
+            fullText += `## Epilogue\n\n${generatedContent.epilogue}`;
+
+            const blob = new Blob([fullText], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${title.replace(/\s+/g, '_')}_full_draft.md`;
+            a.click();
+        }
+
+        function downloadJSON() {
+            const title = document.getElementById('bookTitle').value;
+            const data = {
+                title: title,
+                persona: document.getElementById('persona').value,
+                ...generatedContent
+            };
+
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${title.replace(/\s+/g, '_')}_full_draft.json`;
+            a.click();
+        }
+    </script>
+</body>
+</html>
