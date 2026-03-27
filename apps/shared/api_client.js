@@ -1059,9 +1059,11 @@ class AIClient {
 
     _applySettingsToForm(settings) {
         // 설정 키-값을 페이지 내 select/input에 자동 매핑
-        // 매핑 규칙: id에 키 이름이 포함된 요소를 찾아서 값 설정
+        // 매핑 규칙: id에 키 이름이 포함된 요소를 찾거나, data-factory-key 속성으로 매칭
         for (const [key, value] of Object.entries(settings)) {
-            // 직접 매칭 시도 (다양한 ID 패턴)
+            let el = null;
+
+            // 1단계: 직접 매칭 시도 (다양한 ID 패턴)
             const candidates = [
                 key,
                 `${key}Select`,
@@ -1071,19 +1073,28 @@ class AIClient {
             ];
 
             for (const id of candidates) {
-                const el = document.getElementById(id);
-                if (el) {
-                    if (el.tagName === 'SELECT') {
-                        // select의 경우 옵션 값이 정확히 일치하거나 포함되는지 확인
-                        const options = Array.from(el.options);
-                        const match = options.find(o => o.value === value || o.text === value || o.value.includes(value) || o.text.includes(value));
-                        if (match) {
-                            el.value = match.value;
-                        }
-                    } else {
-                        el.value = value;
+                el = document.getElementById(id);
+                if (el) break;
+            }
+
+            // 2단계: data-factory-key 속성으로 매칭 (ID 매칭 실패 시)
+            if (!el) {
+                el = document.querySelector(`[data-factory-key="${key}"]`);
+            }
+
+            if (el) {
+                if (el.tagName === 'SELECT') {
+                    // select의 경우 옵션 값이 정확히 일치하거나 포함되는지 확인
+                    const options = Array.from(el.options);
+                    const match = options.find(o => o.value === value || o.text === value || o.value.includes(value) || o.text.includes(value));
+                    if (match) {
+                        el.value = match.value;
                     }
-                    break;
+                } else if (el.type === 'checkbox') {
+                    // 체크박스의 경우 boolean/문자열 처리
+                    el.checked = value === true || value === 'true' || value === '1' || value === 'on';
+                } else {
+                    el.value = value;
                 }
             }
         }

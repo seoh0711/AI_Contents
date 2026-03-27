@@ -21,8 +21,9 @@
         <header>
             <h1><a href="index.html" style="text-decoration:none; color:inherit;">🎙️ 팟캐스트 대본 생성기</a></h1>
             <div class="header-controls">
-                <a href="index.html" class="icon-btn" title="홈으로">🏠</a>
-                <button onclick="aiClient.openSettings()" class="icon-btn" title="설정">⚙️</button>
+                <a href="index.html" class="icon-btn" title="홈으로"><i class="fa-solid fa-house"></i></a>
+                <button onclick="aiClient.openSettings()" class="icon-btn" title="API 설정"><i class="fa-solid fa-gear"></i></button>
+                <button id="themeToggle" class="icon-btn" title="테마 변경"><i class="fa-solid fa-moon"></i></button>
             </div>
         </header>
 
@@ -82,26 +83,13 @@
     </div>
 
     <script src="shared/api_client.js"></script>
+    <script src="shared/theme.js"></script>
     <script>
         let lastResult = '';
         let selectedCacheName = null;
 
         window.addEventListener('load', () => {
             aiClient.renderCacheSelector('cacheSelectorContainer', val => { selectedCacheName = val; });
-            // Load settings from URL params or sessionStorage
-            const stored = sessionStorage.getItem('contentFactory_settings');
-            if (stored) {
-                try {
-                    const s = JSON.parse(stored);
-                    if (s.contentId === 24) {
-                        if (s.settings.format) document.getElementById('formatSelect').value = s.settings.format;
-                        if (s.settings.duration) document.getElementById('durationSelect').value = s.settings.duration;
-                        if (s.extra) document.getElementById('extraInstructions').value = s.extra;
-                        if (s.cacheName) selectedCacheName = s.cacheName;
-                    }
-                    sessionStorage.removeItem('contentFactory_settings');
-                } catch(e) {}
-            }
         });
 
         async function generateScript() {

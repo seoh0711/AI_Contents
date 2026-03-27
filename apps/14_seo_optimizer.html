@@ -17,14 +17,11 @@
 <body>
     <div class="container">
         <header>
-            <h1>🔍 SEO 키워드 최적화 분석기</h1>
+            <h1><a href="index.html" style="text-decoration:none; color:inherit;">🔍 SEO 키워드 최적화 분석기</a></h1>
             <div class="header-controls">
-                <a href="../index.html" class="icon-btn" title="홈으로">
-                    <i class="fa-solid fa-house"></i>
-                </a>
-                <button id="themeToggle" class="icon-btn" title="테마 변경">
-                    <i class="fa-solid fa-moon"></i>
-                </button>
+                <a href="index.html" class="icon-btn" title="홈으로"><i class="fa-solid fa-house"></i></a>
+                <button onclick="aiClient.openSettings()" class="icon-btn" title="API 설정"><i class="fa-solid fa-gear"></i></button>
+                <button id="themeToggle" class="icon-btn" title="테마 변경"><i class="fa-solid fa-moon"></i></button>
             </div>
         </header>
 
@@ -56,7 +53,7 @@
             </div>
             <div class="form-group">
                 <label>타겟 키워드 (쉼표로 구분)</label>
-                <input type="text" id="targetKeywords" placeholder="예: 인공지능, 머신러닝, 딥러닝">
+                <input type="text" id="targetKeyword" placeholder="예: 인공지능, 머신러닝, 딥러닝">
             </div>
             <button class="btn btn-primary" onclick="analyzeSEO()">SEO 분석 실행</button>
         </div>
@@ -156,7 +153,7 @@
                 if (!input.trim()) return alert('내용을 입력해주세요.');
             }
             
-            const keywords = document.getElementById('targetKeywords').value;
+            const keywords = document.getElementById('targetKeyword').value;
 
             const systemPrompt = `당신은 SEO 전문가입니다. 모든 분석 결과는 한국어로 작성해주세요. 
             타겟 키워드: [${keywords}]

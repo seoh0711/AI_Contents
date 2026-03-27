@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>강의 콘텐츠 재조합 생성기</title>
     <link rel="stylesheet" href="shared/common.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         .remix-box {
             background: #fff;
@@ -24,14 +25,11 @@
 <body>
     <div class="container">
         <header>
-            <h1>🔀 콘텐츠 리믹스 도구</h1>
+            <h1><a href="index.html" style="text-decoration:none; color:inherit;">🔀 콘텐츠 리믹스 도구</a></h1>
             <div class="header-controls">
-                <a href="../index.html" class="icon-btn" title="홈으로">
-                    <i class="fa-solid fa-house"></i>
-                </a>
-                <button id="themeToggle" class="icon-btn" title="테마 변경">
-                    <i class="fa-solid fa-moon"></i>
-                </button>
+                <a href="index.html" class="icon-btn" title="홈으로"><i class="fa-solid fa-house"></i></a>
+                <button onclick="aiClient.openSettings()" class="icon-btn" title="API 설정"><i class="fa-solid fa-gear"></i></button>
+                <button id="themeToggle" class="icon-btn" title="테마 변경"><i class="fa-solid fa-moon"></i></button>
             </div>
         </header>
 
@@ -105,6 +103,7 @@
     </div>
 
     <script src="shared/api_client.js"></script>
+    <script src="shared/theme.js"></script>
     <script>
         async function handleFiles(target) {
             const fileInput = document.getElementById(`fileInput${target}`);

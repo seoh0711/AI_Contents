@@ -45,14 +45,11 @@
 <body>
     <div class="container">
         <header>
-            <h1>📊 강의 품질 분석 대시보드</h1>
+            <h1><a href="index.html" style="text-decoration:none; color:inherit;">📊 강의 품질 분석 대시보드</a></h1>
             <div class="header-controls">
-                <a href="../index.html" class="icon-btn" title="홈으로">
-                    <i class="fa-solid fa-house"></i>
-                </a>
-                <button id="themeToggle" class="icon-btn" title="테마 변경">
-                    <i class="fa-solid fa-moon"></i>
-                </button>
+                <a href="index.html" class="icon-btn" title="홈으로"><i class="fa-solid fa-house"></i></a>
+                <button onclick="aiClient.openSettings()" class="icon-btn" title="API 설정"><i class="fa-solid fa-gear"></i></button>
+                <button id="themeToggle" class="icon-btn" title="테마 변경"><i class="fa-solid fa-moon"></i></button>
             </div>
         </header>
 
@@ -81,6 +78,16 @@
                         * 01번 도구 등에서 저장한 캐시 데이터를 불러와 분석합니다.
                     </div>
                 </div>
+            </div>
+            <div class="form-group">
+                <label>분석 초점</label>
+                <select id="focus">
+                    <option value="종합">종합 분석</option>
+                    <option value="참여도">참여도/인게이지먼트</option>
+                    <option value="명확성">명확성/전달력</option>
+                    <option value="구조">구조/흐름</option>
+                    <option value="감정">감정/톤앤매너</option>
+                </select>
             </div>
             <button class="btn btn-primary" onclick="analyzeContent()">콘텐츠 분석 시작</button>
         </div>
