@@ -829,17 +829,15 @@ class AIClient {
         const select = document.getElementById(`${containerId}_select`);
         select.onchange = (e) => {
             const selectedOptions = Array.from(select.selectedOptions).map(opt => opt.value);
-            // 만약 단일 값만 필요한 경우를 위해 첫 번째 값이나 배열 전체를 넘기는 방식 고민
-            // 여기서는 다중 선택을 지원하므로 배열로 넘기는 것이 좋으나, 
-            // 기존 코드 호환성을 위해 1개 선택 시 문자열, 2개 이상 시 배열로 넘기거나 
-            // 항상 배열로 넘기고 받는 쪽에서 처리하도록 변경해야 함.
-            // 일단 기존 코드와의 호환성을 위해, 1개 선택 시 문자열 반환, 다중 선택 시 배열 반환하도록 처리
             if (selectedOptions.length === 1) {
                 onSelectCallback(selectedOptions[0]);
             } else {
                 onSelectCallback(selectedOptions);
             }
         };
+
+        // 팩토리에서 전달된 캐시 자동 선택
+        this._autoSelectFactoryCache(onSelectCallback);
     }
 
     async callOpenAI(apiKey, model, systemPrompt, userPrompt) {
@@ -970,6 +968,157 @@ class AIClient {
         if(data.error) throw new Error(data.error.message);
         return data.data[0].url;
     }
+    // ================================================================
+    // Factory Settings Auto-Apply
+    // ================================================================
+    // 메인 대시보드 팝업에서 전달된 설정을 자동으로 적용합니다.
+    // sessionStorage의 'contentFactory_settings'를 읽어서:
+    // 1. 캐시 자동 선택
+    // 2. 추가 지시사항 자동 입력
+    // 3. 상단에 알림 배너 표시
+
+    applyFactorySettings() {
+        const raw = sessionStorage.getItem('contentFactory_settings');
+        if (!raw) return null;
+
+        try {
+            const settings = JSON.parse(raw);
+            // 한 번만 적용 (새로고침 시 재적용 방지)
+            sessionStorage.removeItem('contentFactory_settings');
+
+            // 1. 알림 배너 표시
+            this._showFactoryBanner(settings);
+
+            // 2. 캐시 자동 선택 — renderCacheSelector가 호출된 후 적용해야 하므로
+            //    약간의 딜레이 후 처리
+            if (settings.cacheName) {
+                this._pendingCacheName = settings.cacheName;
+            }
+
+            // 3. 추가 지시사항 자동 입력 — 다양한 ID 패턴 시도
+            if (settings.extra) {
+                const extraFields = ['extraInstructions', 'additionalPrompt', 'extra', 'customPrompt'];
+                for (const id of extraFields) {
+                    const el = document.getElementById(id);
+                    if (el) { el.value = settings.extra; break; }
+                }
+            }
+
+            // 4. 개별 설정값을 페이지 폼에 매핑
+            if (settings.settings) {
+                this._applySettingsToForm(settings.settings);
+            }
+
+            return settings;
+        } catch (e) {
+            console.warn('Factory settings parse error:', e);
+            return null;
+        }
+    }
+
+    _showFactoryBanner(settings) {
+        // 메인 대시보드(index.html)에서는 배너 불필요
+        if (window.location.pathname.endsWith('index.html') || window.location.pathname.endsWith('/')) return;
+
+        const banner = document.createElement('div');
+        banner.id = 'factoryBanner';
+        banner.style.cssText = `
+            background: linear-gradient(135deg, #eff6ff, #f0fdf4);
+            border: 1px solid #93c5fd;
+            border-radius: 10px;
+            padding: 12px 20px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: #1e40af;
+        `;
+
+        const settingsText = settings.settings
+            ? Object.entries(settings.settings).map(([k, v]) => `${k}: ${v}`).join(' | ')
+            : '';
+
+        banner.innerHTML = `
+            <div>
+                <strong>📦 콘텐츠 팩토리에서 연결됨</strong>
+                ${settings.cacheName ? ` &mdash; 캐시: <em>${typeof settings.cacheName === 'string' ? settings.cacheName : '다중 선택'}</em>` : ''}
+                ${settingsText ? `<br><small style="color:#6b7280;">${settingsText}</small>` : ''}
+            </div>
+            <button onclick="this.parentElement.remove()" style="background:none; border:none; cursor:pointer; font-size:1.2rem; color:#94a3b8;">&times;</button>
+        `;
+
+        // 첫 번째 .card 또는 .container 앞에 삽입
+        const target = document.querySelector('.card') || document.querySelector('.container');
+        if (target && target.parentNode) {
+            target.parentNode.insertBefore(banner, target);
+        } else {
+            document.body.prepend(banner);
+        }
+    }
+
+    _applySettingsToForm(settings) {
+        // 설정 키-값을 페이지 내 select/input에 자동 매핑
+        // 매핑 규칙: id에 키 이름이 포함된 요소를 찾아서 값 설정
+        for (const [key, value] of Object.entries(settings)) {
+            // 직접 매칭 시도 (다양한 ID 패턴)
+            const candidates = [
+                key,
+                `${key}Select`,
+                `setting-${key}`,
+                `${key}Input`,
+                key.replace(/([A-Z])/g, '_$1').toLowerCase() // camelCase → snake_case
+            ];
+
+            for (const id of candidates) {
+                const el = document.getElementById(id);
+                if (el) {
+                    if (el.tagName === 'SELECT') {
+                        // select의 경우 옵션 값이 정확히 일치하거나 포함되는지 확인
+                        const options = Array.from(el.options);
+                        const match = options.find(o => o.value === value || o.text === value || o.value.includes(value) || o.text.includes(value));
+                        if (match) {
+                            el.value = match.value;
+                        }
+                    } else {
+                        el.value = value;
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    // renderCacheSelector 호출 후 팩토리에서 전달된 캐시를 자동 선택
+    _autoSelectFactoryCache(callback) {
+        if (!this._pendingCacheName) return;
+
+        const cacheName = this._pendingCacheName;
+        delete this._pendingCacheName;
+
+        // 콜백으로 캐시 선택 이벤트 발생
+        if (callback) {
+            setTimeout(() => callback(cacheName), 100);
+        }
+
+        // select 요소에서 해당 캐시 선택
+        setTimeout(() => {
+            const selects = document.querySelectorAll('select');
+            selects.forEach(sel => {
+                const options = Array.from(sel.options);
+                const match = options.find(o => o.value === cacheName || o.text.includes(cacheName));
+                if (match) {
+                    sel.value = match.value;
+                    sel.dispatchEvent(new Event('change'));
+                }
+            });
+        }, 300);
+    }
 }
 
 const aiClient = new AIClient();
+
+// 페이지 로드 시 팩토리 설정 자동 적용
+window.addEventListener('DOMContentLoaded', () => {
+    aiClient.applyFactorySettings();
+});
