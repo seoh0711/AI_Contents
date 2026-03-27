@@ -47,14 +47,11 @@
 <body>
     <div class="container">
         <header>
-            <h1>💯 강의 기반 자동 퀴즈 생성</h1>
+            <h1><a href="index.html" style="text-decoration:none; color:inherit;">💯 강의 기반 자동 퀴즈 생성</a></h1>
             <div class="header-controls">
-                <a href="../index.html" class="icon-btn" title="홈으로">
-                    <i class="fa-solid fa-house"></i>
-                </a>
-                <button id="themeToggle" class="icon-btn" title="테마 변경">
-                    <i class="fa-solid fa-moon"></i>
-                </button>
+                <a href="index.html" class="icon-btn" title="홈으로"><i class="fa-solid fa-house"></i></a>
+                <button onclick="aiClient.openSettings()" class="icon-btn" title="API 설정"><i class="fa-solid fa-gear"></i></button>
+                <button id="themeToggle" class="icon-btn" title="테마 변경"><i class="fa-solid fa-moon"></i></button>
             </div>
         </header>
 
@@ -84,7 +81,17 @@
                 </div>
             </div>
             <div class="form-group">
+                <label>문제 유형</label>
+                <select id="qtype" data-factory-key="qtype">
+                    <option value="multiple_choice" selected>객관식</option>
+                    <option value="true_false">OX 퀴즈</option>
+                    <option value="short_answer">단답형</option>
+                </select>
+            </div>
+            <div class="form-group">
                 <label>난이도 및 문제 수</label>
+                <input type="hidden" id="qcount" data-factory-key="qcount">
+                <input type="hidden" id="difficulty" data-factory-key="difficulty">
                 <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
                     <div style="display: flex; align-items: center; gap: 10px; padding: 10px; background: #f9fafb; border-radius: 6px;">
                         <input type="checkbox" id="level1" checked style="width: 18px; height: 18px; cursor: pointer;">

@@ -61,14 +61,11 @@
 <body>
     <div class="container">
         <header>
-            <h1>📝 다단계 강의 요약 도구</h1>
+            <h1><a href="index.html" style="text-decoration:none; color:inherit;">📝 다단계 강의 요약 도구</a></h1>
             <div class="header-controls">
-                <a href="../index.html" class="icon-btn" title="홈으로">
-                    <i class="fa-solid fa-house"></i>
-                </a>
-                <button id="themeToggle" class="icon-btn" title="테마 변경">
-                    <i class="fa-solid fa-moon"></i>
-                </button>
+                <a href="index.html" class="icon-btn" title="홈으로"><i class="fa-solid fa-house"></i></a>
+                <button onclick="aiClient.openSettings()" class="icon-btn" title="API 설정"><i class="fa-solid fa-gear"></i></button>
+                <button id="themeToggle" class="icon-btn" title="테마 변경"><i class="fa-solid fa-moon"></i></button>
             </div>
         </header>
 
@@ -99,6 +96,22 @@
                 </div>
             </div>
 
+            <div class="form-group">
+                <label>요약 길이</label>
+                <select id="length" data-factory-key="length">
+                    <option value="short">짧게 (3줄 이내)</option>
+                    <option value="medium" selected>보통 (1문단)</option>
+                    <option value="long">길게 (상세)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>요약 형식</label>
+                <select id="format" data-factory-key="format">
+                    <option value="paragraph" selected>문단형</option>
+                    <option value="bullets">불릿 포인트</option>
+                    <option value="mixed">혼합</option>
+                </select>
+            </div>
             <button class="btn btn-primary" onclick="generateSummaries()">요약 생성하기</button>
         </div>
 

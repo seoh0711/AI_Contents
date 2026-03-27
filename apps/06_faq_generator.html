@@ -52,14 +52,11 @@
 <body>
     <div class="container">
         <header>
-            <h1>❓ 강의 기반 FAQ 추출 도구</h1>
+            <h1><a href="index.html" style="text-decoration:none; color:inherit;">❓ 강의 기반 FAQ 추출 도구</a></h1>
             <div class="header-controls">
-                <a href="../index.html" class="icon-btn" title="홈으로">
-                    <i class="fa-solid fa-house"></i>
-                </a>
-                <button id="themeToggle" class="icon-btn" title="테마 변경">
-                    <i class="fa-solid fa-moon"></i>
-                </button>
+                <a href="index.html" class="icon-btn" title="홈으로"><i class="fa-solid fa-house"></i></a>
+                <button onclick="aiClient.openSettings()" class="icon-btn" title="API 설정"><i class="fa-solid fa-gear"></i></button>
+                <button id="themeToggle" class="icon-btn" title="테마 변경"><i class="fa-solid fa-moon"></i></button>
             </div>
         </header>
 
@@ -88,6 +85,18 @@
                         * 01번 도구 등에서 저장한 캐시 데이터를 불러와 분석합니다.
                     </div>
                 </div>
+            </div>
+            <div class="form-group">
+                <label>FAQ 개수</label>
+                <input type="number" id="count" data-factory-key="count" value="7" min="3" max="20">
+            </div>
+            <div class="form-group">
+                <label>난이도</label>
+                <select id="difficulty" data-factory-key="difficulty">
+                    <option value="beginner">초급</option>
+                    <option value="intermediate" selected>중급</option>
+                    <option value="advanced">고급</option>
+                </select>
             </div>
             <button class="btn btn-primary" onclick="generateFAQ()">FAQ 생성하기</button>
         </div>
@@ -176,7 +185,10 @@
                 if (!input.trim()) return alert('내용을 입력해주세요.');
             }
 
-            const systemPrompt = `당신은 교육 콘텐츠 기획자입니다. 강의 내용을 바탕으로 학습자들이 가장 궁금해할 만한 FAQ 5-7개를 생성해주세요. 모든 질문과 답변은 한국어로 작성해주세요.
+            const faqCount = document.getElementById('count').value || 7;
+            const faqDifficulty = document.getElementById('difficulty').value || 'intermediate';
+            const difficultyLabel = {beginner: '초급', intermediate: '중급', advanced: '고급'}[faqDifficulty] || '중급';
+            const systemPrompt = `당신은 교육 콘텐츠 기획자입니다. 강의 내용을 바탕으로 학습자들이 가장 궁금해할 만한 FAQ ${faqCount}개를 ${difficultyLabel} 수준으로 생성해주세요. 모든 질문과 답변은 한국어로 작성해주세요.
             
             응답 형식(JSON Array):
             [

@@ -37,14 +37,11 @@
 <body>
     <div class="container" style="max-width: 1200px;">
         <header>
-            <h1>✍️ 강의→블로그 자동 변환 도구</h1>
+            <h1><a href="index.html" style="text-decoration:none; color:inherit;">✍️ 강의→블로그 자동 변환 도구</a></h1>
             <div class="header-controls">
-                <a href="../index.html" class="icon-btn" title="홈으로">
-                    <i class="fa-solid fa-house"></i>
-                </a>
-                <button id="themeToggle" class="icon-btn" title="테마 변경">
-                    <i class="fa-solid fa-moon"></i>
-                </button>
+                <a href="index.html" class="icon-btn" title="홈으로"><i class="fa-solid fa-house"></i></a>
+                <button onclick="aiClient.openSettings()" class="icon-btn" title="API 설정"><i class="fa-solid fa-gear"></i></button>
+                <button id="themeToggle" class="icon-btn" title="테마 변경"><i class="fa-solid fa-moon"></i></button>
             </div>
         </header>
 
@@ -76,11 +73,15 @@
             </div>
             <div class="form-group">
                 <label>톤 앤 매너</label>
-                <select id="toneSelect">
+                <select id="toneSelect" data-factory-key="tone">
                     <option value="professional">전문적이고 분석적인 어조</option>
                     <option value="friendly">친근하고 대화하는 듯한 어조 (존댓말)</option>
                     <option value="storytelling">스토리텔링 중심</option>
                 </select>
+            </div>
+            <div class="form-group">
+                <label>목표 글자 수</label>
+                <input type="number" id="wordCount" data-factory-key="wordCount" value="2000" min="500" max="10000" step="500">
             </div>
             <button class="btn btn-primary" onclick="generateBlog()">블로그 포스트 생성</button>
         </div>

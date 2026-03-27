@@ -29,14 +29,11 @@
 <body>
     <div class="container">
         <header>
-            <h1>🌐 번역 준비 콘텐츠 정리</h1>
+            <h1><a href="index.html" style="text-decoration:none; color:inherit;">🌐 번역 준비 콘텐츠 정리</a></h1>
             <div class="header-controls">
-                <a href="../index.html" class="icon-btn" title="홈으로">
-                    <i class="fa-solid fa-house"></i>
-                </a>
-                <button id="themeToggle" class="icon-btn" title="테마 변경">
-                    <i class="fa-solid fa-moon"></i>
-                </button>
+                <a href="index.html" class="icon-btn" title="홈으로"><i class="fa-solid fa-house"></i></a>
+                <button onclick="aiClient.openSettings()" class="icon-btn" title="API 설정"><i class="fa-solid fa-gear"></i></button>
+                <button id="themeToggle" class="icon-btn" title="테마 변경"><i class="fa-solid fa-moon"></i></button>
             </div>
         </header>
 
@@ -65,6 +62,18 @@
                         * 01번 도구 등에서 저장한 캐시 데이터를 불러와 분석합니다.
                     </div>
                 </div>
+            </div>
+            <div class="form-group">
+                <label>번역 대상 언어</label>
+                <select id="targetLang">
+                    <option value="영어">영어 (English)</option>
+                    <option value="일본어">일본어 (日本語)</option>
+                    <option value="중국어">중국어 (中文)</option>
+                    <option value="스페인어">스페인어 (Español)</option>
+                    <option value="프랑스어">프랑스어 (Français)</option>
+                    <option value="독일어">독일어 (Deutsch)</option>
+                    <option value="베트남어">베트남어 (Tiếng Việt)</option>
+                </select>
             </div>
             <button class="btn btn-primary" onclick="prepareTranslation()">번역 가이드 생성</button>
         </div>

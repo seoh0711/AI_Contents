@@ -48,14 +48,11 @@
 <body>
     <div class="container">
         <header>
-            <h1>📱 소셜 미디어 스니펫 생성기</h1>
+            <h1><a href="index.html" style="text-decoration:none; color:inherit;">📱 소셜 미디어 스니펫 생성기</a></h1>
             <div class="header-controls">
-                <a href="../index.html" class="icon-btn" title="홈으로">
-                    <i class="fa-solid fa-house"></i>
-                </a>
-                <button id="themeToggle" class="icon-btn" title="테마 변경">
-                    <i class="fa-solid fa-moon"></i>
-                </button>
+                <a href="index.html" class="icon-btn" title="홈으로"><i class="fa-solid fa-house"></i></a>
+                <button onclick="aiClient.openSettings()" class="icon-btn" title="API 설정"><i class="fa-solid fa-gear"></i></button>
+                <button id="themeToggle" class="icon-btn" title="테마 변경"><i class="fa-solid fa-moon"></i></button>
             </div>
         </header>
 
@@ -77,6 +74,24 @@
                         * 01번 도구 등에서 저장한 캐시 데이터를 불러와 분석합니다.
                     </div>
                 </div>
+            </div>
+            <div class="form-group">
+                <label>플랫폼 선택</label>
+                <select id="platforms">
+                    <option value="all">전체 (Twitter, Instagram, LinkedIn)</option>
+                    <option value="twitter">Twitter (X)</option>
+                    <option value="instagram">Instagram</option>
+                    <option value="linkedin">LinkedIn</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>해시태그 수</label>
+                <select id="hashtagCount">
+                    <option value="5">5개</option>
+                    <option value="10" selected>10개</option>
+                    <option value="15">15개</option>
+                    <option value="20">20개</option>
+                </select>
             </div>
             <button class="btn btn-primary" onclick="generateSNS()">SNS 포스트 생성</button>
         </div>
@@ -125,6 +140,7 @@
     </div>
 
     <script src="shared/api_client.js"></script>
+    <script src="shared/theme.js"></script>
     <script>
         let generatedData = null;
         let selectedCacheName = null;

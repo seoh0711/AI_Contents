@@ -59,19 +59,14 @@
 <body>
     <div class="container">
         <header>
-            <h1>📓 강의 노트 템플릿 생성기</h1>
+            <h1><a href="index.html" style="text-decoration:none; color:inherit;">📓 강의 노트 템플릿 생성기</a></h1>
             <div class="header-controls">
-                <a href="../index.html" class="icon-btn" title="홈으로">
-                    <i class="fa-solid fa-house"></i>
-                </a>
-                <button id="themeToggle" class="icon-btn" title="테마 변경">
-                    <i class="fa-solid fa-moon"></i>
-                </button>
-            </div>
-            <div style="display: flex; gap: 10px;">
-                <button class="btn btn-outline" onclick="saveAsMarkdown()">💾 MD 저장</button>
-                <button class="btn btn-outline" onclick="saveAsJSON()">💾 JSON 저장</button>
-                <button class="btn btn-outline" onclick="window.print()">🖨️ 인쇄/PDF 저장</button>
+                <a href="index.html" class="icon-btn" title="홈으로"><i class="fa-solid fa-house"></i></a>
+                <button onclick="aiClient.openSettings()" class="icon-btn" title="API 설정"><i class="fa-solid fa-gear"></i></button>
+                <button id="themeToggle" class="icon-btn" title="테마 변경"><i class="fa-solid fa-moon"></i></button>
+                <button class="icon-btn" onclick="saveAsMarkdown()" title="MD 저장"><i class="fa-solid fa-file-arrow-down"></i></button>
+                <button class="icon-btn" onclick="saveAsJSON()" title="JSON 저장"><i class="fa-solid fa-file-code"></i></button>
+                <button class="icon-btn" onclick="window.print()" title="인쇄/PDF"><i class="fa-solid fa-print"></i></button>
             </div>
         </header>
 
@@ -100,6 +95,14 @@
                         * 01번 도구 등에서 저장한 캐시 데이터를 불러와 분석합니다.
                     </div>
                 </div>
+            </div>
+            <div class="form-group">
+                <label>빈칸 비율</label>
+                <select id="blanks" data-factory-key="blanks">
+                    <option value="low">낮음 (20%)</option>
+                    <option value="medium" selected>보통 (40%)</option>
+                    <option value="high">높음 (60%)</option>
+                </select>
             </div>
             <button class="btn btn-primary" onclick="generateNote()">노트 템플릿 생성</button>
         </div>

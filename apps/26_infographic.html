@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>인포그래픽 구성안 생성기 - AI 콘텐츠 팩토리</title>
+    <link rel="stylesheet" href="shared/common.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .infographic-preview {
+            background: white; border: 1px solid #e5e7eb; border-radius: 16px;
+            padding: 30px; margin-top: 20px; max-width: 600px; margin-left: auto; margin-right: auto;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .info-section {
+            border-left: 4px solid #3b82f6; padding: 16px 20px; margin: 16px 0;
+            background: #f8fafc; border-radius: 0 10px 10px 0;
+        }
+        .info-section h4 { margin: 0 0 8px; color: #1e40af; }
+        .info-section p { margin: 0; color: #475569; font-size: 0.95rem; }
+        .stat-box {
+            display: inline-block; background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            color: white; padding: 12px 20px; border-radius: 12px; margin: 6px;
+            text-align: center; min-width: 100px;
+        }
+        .stat-box .num { font-size: 1.8rem; font-weight: 800; }
+        .stat-box .label { font-size: 0.8rem; opacity: 0.9; }
+        .color-palette { display: flex; gap: 8px; margin: 12px 0; }
+        .color-swatch { width: 36px; height: 36px; border-radius: 8px; border: 2px solid #e5e7eb; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><a href="index.html" style="text-decoration:none; color:inherit;">📊 인포그래픽 구성안 생성기</a></h1>
+            <div class="header-controls">
+                <a href="index.html" class="icon-btn" title="홈으로"><i class="fa-solid fa-house"></i></a>
+                <button onclick="aiClient.openSettings()" class="icon-btn" title="API 설정"><i class="fa-solid fa-gear"></i></button>
+                <button id="themeToggle" class="icon-btn" title="테마 변경"><i class="fa-solid fa-moon"></i></button>
+            </div>
+        </header>
+
+        <div class="card">
+            <div class="form-group">
+                <label>레이아웃 유형</label>
+                <select id="layoutSelect">
+                    <option value="프로세스형">프로세스형 (단계별 흐름)</option>
+                    <option value="타임라인형">타임라인형 (시간순)</option>
+                    <option value="비교형">비교형 (A vs B)</option>
+                    <option value="통계형">통계형 (숫자/차트 중심)</option>
+                    <option value="리스트형">리스트형 (TOP N)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>핵심 데이터 포인트 수</label>
+                <select id="dataPointsSelect">
+                    <option value="3~5개">3~5개 (간결)</option>
+                    <option value="5~8개" selected>5~8개 (보통)</option>
+                    <option value="8개 이상">8개 이상 (상세)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>색상 스타일</label>
+                <select id="colorSelect">
+                    <option value="전문적 (파랑/네이비)">전문적 (파랑/네이비)</option>
+                    <option value="따뜻한 (오렌지/코랄)">따뜻한 (오렌지/코랄)</option>
+                    <option value="신뢰감 (그린/틸)">신뢰감 (그린/틸)</option>
+                    <option value="모던 (퍼플/그레이)">모던 (퍼플/그레이)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>강의/문서 내용</label>
+                <textarea id="inputText" placeholder="원본 강의 내용을 붙여넣거나, 캐시 데이터를 선택하세요."></textarea>
+            </div>
+            <div class="form-group">
+                <label>💾 캐시된 데이터 사용</label>
+                <div id="cacheSelectorContainer"></div>
+            </div>
+            <div class="form-group">
+                <label>추가 지시사항 (선택)</label>
+                <input type="text" id="extraInstructions" placeholder="예: 한국어 통계 데이터 포함">
+            </div>
+            <button class="btn btn-primary" onclick="generateInfographic()" style="width:100%; padding:12px; font-size:1rem;">
+                📊 인포그래픽 구성안 생성
+            </button>
+        </div>
+
+        <div class="loading" id="loading">
+            <p>📊 인포그래픽 구성안을 설계 중입니다...</p>
+        </div>
+
+        <div id="resultArea" class="result-area" style="display:none;"></div>
+
+        <div style="margin-top:16px; display:none;" id="downloadBtns">
+            <button class="btn btn-sm btn-outline" onclick="downloadResult('md')">💾 마크다운 저장</button>
+            <button class="btn btn-sm btn-outline" onclick="downloadResult('json')">💾 JSON 저장</button>
+            <button class="btn btn-sm btn-outline" onclick="downloadResult('html')">💾 HTML 저장</button>
+        </div>
+    </div>
+
+    <script src="shared/api_client.js"></script>
+    <script src="shared/theme.js"></script>
+    <script>
+        let lastResult = '';
+        let selectedCacheName = null;
+
+        window.addEventListener('load', () => {
+            aiClient.renderCacheSelector('cacheSelectorContainer', val => { selectedCacheName = val; });
+        });
+
+        async function generateInfographic() {
+            const layout = document.getElementById('layoutSelect').value;
+            const dataPoints = document.getElementById('dataPointsSelect').value;
+            const colorStyle = document.getElementById('colorSelect').value;
+            const input = document.getElementById('inputText').value;
+            const extra = document.getElementById('extraInstructions').value;
+
+            if (!input.trim() && !selectedCacheName) {
+                return alert('강의 내용을 입력하거나 캐시 데이터를 선택해주세요.');
+            }
+
+            const systemPrompt = `당신은 전문 인포그래픽 디자이너입니다. 주어진 내용을 바탕으로 인포그래픽 구성안을 설계해주세요.
+
+요구사항:
+- 레이아웃: ${layout}
+- 핵심 데이터 포인트: ${dataPoints}
+- 색상 스타일: ${colorStyle}
+${extra ? `- 추가 요구: ${extra}` : ''}
+
+다음 형식으로 JSON 배열을 반환해주세요:
+[
+  {
+    "section": "섹션 번호 (1, 2, 3...)",
+    "title": "섹션 제목",
+    "type": "stat|text|icon|comparison|process",
+    "content": "핵심 내용 텍스트",
+    "data": "숫자나 통계 데이터 (있을 경우)",
+    "visualHint": "디자이너를 위한 시각화 힌트 (아이콘, 차트 유형 등)"
+  }
+]
+
+인포그래픽의 전체 제목과 부제도 첫 번째 요소로 포함해주세요.
+각 섹션은 시각적으로 한눈에 이해될 수 있는 짧은 문구로 작성해주세요.`;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultArea').style.display = 'none';
+
+            try {
+                lastResult = await aiClient.generate(systemPrompt, input, selectedCacheName);
+                document.getElementById('resultArea').style.display = 'block';
+
+                // Try to parse JSON and render visual preview
+                try {
+                    const start = lastResult.indexOf('[');
+                    const end = lastResult.lastIndexOf(']');
+                    if (start !== -1 && end !== -1) {
+                        const data = JSON.parse(lastResult.substring(start, end + 1));
+                        document.getElementById('resultArea').innerHTML = renderInfographicPreview(data);
+                    } else {
+                        document.getElementById('resultArea').innerHTML = formatText(lastResult);
+                    }
+                } catch(e) {
+                    document.getElementById('resultArea').innerHTML = formatText(lastResult);
+                }
+
+                document.getElementById('downloadBtns').style.display = 'block';
+            } catch (e) {
+                alert('생성 실패: ' + e.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function renderInfographicPreview(sections) {
+            let html = '<div class="infographic-preview">';
+
+            sections.forEach((s, i) => {
+                if (s.type === 'stat' && s.data) {
+                    html += `<div class="stat-box"><div class="num">${s.data}</div><div class="label">${s.title}</div></div>`;
+                } else {
+                    html += `<div class="info-section">
+                        <h4>${s.section ? s.section + '. ' : ''}${s.title}</h4>
+                        <p>${s.content}</p>
+                        ${s.visualHint ? `<small style="color:#94a3b8;">💡 시각화: ${s.visualHint}</small>` : ''}
+                    </div>`;
+                }
+            });
+
+            html += '</div>';
+
+            // Also show raw JSON
+            html += `<details style="margin-top:20px;"><summary style="cursor:pointer; color:#6b7280;">📋 원본 JSON 보기</summary>
+                <pre style="background:#f1f5f9; padding:15px; border-radius:8px; overflow:auto; margin-top:10px; font-size:0.85rem;">${JSON.stringify(sections, null, 2)}</pre>
+            </details>`;
+
+            return html;
+        }
+
+        function formatText(text) {
+            return text
+                .replace(/^### (.*$)/gm, '<h3>$1</h3>')
+                .replace(/^## (.*$)/gm, '<h2>$1</h2>')
+                .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function downloadResult(fmt) {
+            let content, filename, type;
+            const ts = Date.now();
+
+            if (fmt === 'json') {
+                try {
+                    const start = lastResult.indexOf('[');
+                    const end = lastResult.lastIndexOf(']');
+                    content = lastResult.substring(start, end + 1);
+                    JSON.parse(content); // validate
+                } catch(e) { content = lastResult; }
+                filename = `infographic_${ts}.json`;
+                type = 'application/json';
+            } else if (fmt === 'html') {
+                content = document.getElementById('resultArea').innerHTML;
+                content = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>Infographic</title><style>body{font-family:sans-serif;max-width:700px;margin:40px auto;padding:20px;}</style></head><body>${content}</body></html>`;
+                filename = `infographic_${ts}.html`;
+                type = 'text/html';
+            } else {
+                content = lastResult;
+                filename = `infographic_${ts}.md`;
+                type = 'text/markdown';
+            }
+
+            const blob = new Blob([content], { type });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+    </script>
+</body>
+</html>

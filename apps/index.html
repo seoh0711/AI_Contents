@@ -3,1249 +3,818 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI 콘텐츠 팩토리 - 메인 대시보드</title>
+    <title>AI 콘텐츠 팩토리</title>
     <link rel="stylesheet" href="shared/common.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
+        /* ===== Header ===== */
         .dashboard-header {
             text-align: center;
             margin-bottom: 40px;
-            padding: 40px 0;
-            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            padding: 40px 20px;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
             color: white;
-            border-radius: 0 0 20px 20px;
-            margin-top: -20px;
-            margin-left: -20px;
-            margin-right: -20px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border-radius: 0 0 24px 24px;
+            margin: -20px -20px 40px -20px;
+            position: relative;
         }
-        .dashboard-header h1 {
-            color: white;
-            margin: 0;
-            font-size: 2.5rem;
-            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        .dashboard-header h1 { color: white; margin: 0; font-size: 2.5rem; }
+        .dashboard-header p { opacity: 0.9; margin-top: 8px; font-size: 1.1rem; }
+        .settings-btn {
+            position: absolute; top: 20px; right: 20px;
+            background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+            color: white; padding: 8px 16px; border-radius: 20px; cursor: pointer;
+            font-weight: 500; transition: all 0.2s; backdrop-filter: blur(5px);
         }
-        .dashboard-header p {
-            opacity: 0.95;
-            margin-top: 10px;
-            font-size: 1.1rem;
-        }
-        
-        /* Workflow Section Styles */
-        .workflow-section {
-            background: white;
-            border-radius: 16px;
-            padding: 30px;
-            margin-bottom: 50px;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        .settings-btn:hover { background: rgba(255,255,255,0.25); }
+
+        /* ===== Upload Section ===== */
+        .upload-section {
+            background: white; border-radius: 16px; padding: 30px;
+            margin-bottom: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);
             border: 1px solid #e5e7eb;
         }
-        .workflow-header {
-            display: flex;
-            align-items: center;
-            margin-bottom: 20px;
-            gap: 10px;
+        .upload-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+        .upload-header h2 { margin: 0; font-size: 1.4rem; }
+        .badge { background: #dbeafe; color: #1e40af; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+        .badge-green { background: #dcfce7; color: #166534; }
+
+        .upload-zone {
+            border: 2px dashed #cbd5e1; border-radius: 12px; padding: 40px 20px;
+            text-align: center; cursor: pointer; transition: all 0.3s;
+            background: #f8fafc; margin-bottom: 16px;
         }
-        .workflow-badge {
-            background: #dbeafe;
-            color: #1e40af;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 0.85rem;
-            font-weight: bold;
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: #3b82f6; background: #eff6ff;
         }
-        .workflow-input-area {
-            margin-bottom: 20px;
+        .upload-zone i { font-size: 2.5rem; color: #94a3b8; margin-bottom: 12px; }
+        .upload-zone.has-data i { color: #3b82f6; }
+        .upload-zone p { margin: 4px 0; color: #64748b; font-size: 0.9rem; }
+
+        .source-tabs {
+            display: flex; gap: 8px; margin-bottom: 16px;
+            border-bottom: 2px solid #e5e7eb; padding-bottom: 8px;
         }
-        .workflow-input-area textarea {
-            width: 100%;
-            height: 120px;
-            padding: 15px;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            resize: vertical;
-            font-family: inherit;
-            box-sizing: border-box; /* 중요 */
-            margin-top: 10px;
+        .source-tab {
+            padding: 8px 16px; border-radius: 8px 8px 0 0; cursor: pointer;
+            background: #f3f4f6; color: #6b7280; border: none; font-weight: 500;
+            transition: all 0.2s; font-size: 0.9rem;
         }
-        .workflow-result-area {
-            border-top: 1px solid #e5e7eb;
-            padding-top: 20px;
-            display: none;
+        .source-tab.active { background: #3b82f6; color: white; }
+
+        .cache-status {
+            display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+            background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px;
+            margin-top: 16px; font-size: 0.9rem; color: #166534;
         }
-        .workflow-tabs {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-            border-bottom: 1px solid #e5e7eb;
-            padding-bottom: 10px;
-            overflow-x: auto;
+        .cache-status.empty { background: #fef3c7; border-color: #fde68a; color: #92400e; }
+
+        .file-list-area {
+            max-height: 120px; overflow-y: auto; margin-top: 8px;
+            font-size: 0.85rem; color: #64748b;
         }
-        .workflow-tab {
-            padding: 8px 16px;
-            border-radius: 8px;
-            cursor: pointer;
-            background: #f3f4f6;
-            color: #4b5563;
-            border: none;
-            font-weight: 500;
-            transition: all 0.2s;
-            white-space: nowrap;
-        }
-        .workflow-tab.active {
-            background: var(--primary-color);
-            color: white;
-        }
-        .workflow-content {
-            display: none;
-            background: #f8fafc;
-            padding: 20px;
-            border-radius: 8px;
-            border: 1px solid #e2e8f0;
-            max-height: 500px;
-            overflow-y: auto;
-        }
-        .workflow-content.active {
-            display: block;
-        }
-        
-        /* Loading Steps */
-        .step-progress {
-            display: flex;
-            gap: 10px;
-            margin-top: 15px;
-            flex-wrap: wrap;
-        }
-        .step-item {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 0.85rem;
-            color: #6b7280;
-            background: #f9fafb;
-            padding: 4px 10px;
-            border-radius: 20px;
-            border: 1px solid #e5e7eb;
-        }
-        .step-item.processing {
-            color: var(--primary-color);
-            border-color: var(--primary-color);
-            background: #eff6ff;
-        }
-        .step-item.done {
-            color: #059669;
-            border-color: #059669;
-            background: #ecfdf5;
-        }
-        .step-item.waiting {
-            opacity: 0.6;
-        }
-        
-        /* Checkbox Grid */
-        .app-select-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 10px;
-            margin-bottom: 20px;
-            background: #f8fafc;
-            padding: 15px;
-            border-radius: 8px;
-            border: 1px solid #e2e8f0;
-            max-height: 200px;
-            overflow-y: auto;
-        }
-        .app-select-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.9rem;
-            cursor: pointer;
-            padding: 5px;
-            border-radius: 4px;
-        }
-        .app-select-item:hover {
-            background: #e2e8f0;
-        }
-        
-        /* Category Styles */
-        .category-section {
-            margin-bottom: 40px;
-        }
-        .category-title {
-            font-size: 1.5rem;
-            font-weight: bold;
-            margin-bottom: 20px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            color: #1f2937;
-            border-bottom: 2px solid #e5e7eb;
-            padding-bottom: 10px;
-        }
-        
-        .app-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 20px;
-        }
-        
-        .app-card {
-            background: white;
-            border: 1px solid #e5e7eb;
-            border-radius: 12px;
-            padding: 20px;
-            transition: transform 0.2s, box-shadow 0.2s;
-            text-decoration: none;
-            color: inherit;
-            display: flex;
-            flex-direction: column;
-            height: 100%;
-        }
-        
-        .app-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-            border-color: var(--primary-color);
-        }
-        
-        .app-icon {
-            font-size: 2rem;
-            margin-bottom: 15px;
-        }
-        
-        .app-title {
-            font-weight: bold;
-            font-size: 1.1rem;
-            margin-bottom: 8px;
-            color: #111827;
-        }
-        
-        .app-desc {
-            font-size: 0.9rem;
-            color: #6b7280;
-            line-height: 1.5;
+        .file-item-row {
+            display: flex; align-items: center; gap: 8px; padding: 4px 0;
         }
 
-        .api-status {
-            background: rgba(255,255,255,0.2);
-            display: inline-block;
-            padding: 5px 15px;
-            border-radius: 20px;
-            margin-top: 15px;
-            font-size: 0.9rem;
-            backdrop-filter: blur(5px);
+        /* ===== Content Grid ===== */
+        .content-grid-section { margin-bottom: 40px; }
+        .section-title {
+            font-size: 1.3rem; font-weight: 700; margin-bottom: 20px;
+            display: flex; align-items: center; gap: 10px;
+            padding-bottom: 10px; border-bottom: 2px solid #e5e7eb;
         }
-        
-        .api-status.active {
-            background: rgba(16, 185, 129, 0.2);
-            border: 1px solid rgba(16, 185, 129, 0.4);
-            color: #d1fae5;
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 14px;
         }
-        
-        .file-upload-zone {
-            border: 2px dashed #cbd5e1;
-            border-radius: 8px;
-            padding: 15px;
-            text-align: center;
-            margin-bottom: 10px;
-            background: #f8fafc;
-            cursor: pointer;
-            transition: all 0.2s;
+        .content-btn {
+            display: flex; flex-direction: column; align-items: center;
+            padding: 20px 12px; border-radius: 14px; border: 1px solid #e5e7eb;
+            background: white; cursor: pointer; transition: all 0.25s;
+            text-align: center; position: relative; min-height: 110px;
+            justify-content: center;
         }
-        .file-upload-zone:hover {
-            border-color: var(--primary-color);
-            background: #eff6ff;
+        .content-btn:hover:not(.disabled) {
+            transform: translateY(-4px); box-shadow: 0 8px 20px rgba(59,130,246,0.15);
+            border-color: #3b82f6;
         }
-        .file-list {
-            font-size: 0.85rem;
-            color: #64748b;
-            text-align: left;
-            margin-top: 5px;
+        .content-btn.disabled {
+            opacity: 0.45; cursor: not-allowed;
+            filter: grayscale(0.5);
+        }
+        .content-btn .icon { font-size: 2rem; margin-bottom: 8px; }
+        .content-btn .label { font-size: 0.85rem; font-weight: 600; color: #374151; line-height: 1.3; }
+        .content-btn .num {
+            position: absolute; top: 6px; right: 8px;
+            font-size: 0.65rem; color: #9ca3af; font-weight: 700;
         }
 
-        /* Result Specific Styles */
-        .segment-item { border-left: 4px solid var(--primary-color); padding-left: 15px; margin-bottom: 15px; background: white; padding: 15px; border-radius: 0 8px 8px 0; border: 1px solid #eee; border-left-width: 4px; }
-        .faq-item { border: 1px solid #d1d5db; border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
-        .faq-question { background: #f3f4f6; padding: 15px; cursor: pointer; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
-        .faq-question:hover { background: #e5e7eb; }
-        .faq-answer { padding: 15px; background: white; display: none; border-top: 1px solid #d1d5db; }
-        .category-badge { font-size: 0.8em; background: var(--primary-color); color: white; padding: 2px 8px; border-radius: 10px; margin-right: 10px; }
-        .quiz-card { border: 1px solid #e5e7eb; padding: 20px; margin-bottom: 20px; border-radius: 8px; background: white; }
-        .term-card { background: white; padding: 15px; border-bottom: 1px solid #e5e7eb; }
-        .note-page { background: white; padding: 40px; border: 1px solid #e5e7eb; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); max-width: 210mm; margin: 0 auto; min-height: 297mm; }
-        .workbook-page { background: white; padding: 30px; border: 1px solid #ccc; margin-bottom: 20px; }
+        /* ===== Settings Popup (Modal) ===== */
+        .popup-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.5); z-index: 2000;
+            align-items: center; justify-content: center;
+            backdrop-filter: blur(3px);
+        }
+        .popup-overlay.active { display: flex; }
+        .popup-box {
+            background: white; border-radius: 16px; width: 520px; max-width: 92vw;
+            max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: popIn 0.25s ease-out;
+        }
+        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .popup-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 20px 24px; border-bottom: 1px solid #e5e7eb;
+            background: linear-gradient(135deg, #f8fafc, #eff6ff);
+            border-radius: 16px 16px 0 0;
+        }
+        .popup-header h3 { margin: 0; font-size: 1.2rem; }
+        .popup-close {
+            background: none; border: none; font-size: 1.5rem; cursor: pointer;
+            color: #9ca3af; padding: 4px 8px; border-radius: 8px;
+        }
+        .popup-close:hover { background: #f3f4f6; color: #374151; }
+        .popup-body { padding: 24px; }
+        .popup-body .form-group { margin-bottom: 18px; }
+        .popup-body label { font-size: 0.9rem; font-weight: 600; color: #374151; margin-bottom: 6px; }
+        .popup-body select, .popup-body input[type="text"], .popup-body textarea {
+            width: 100%; padding: 10px 12px; border: 1px solid #d1d5db;
+            border-radius: 8px; font-size: 0.9rem; background: #f9fafb;
+            box-sizing: border-box;
+        }
+        .popup-body textarea { min-height: 80px; resize: vertical; }
+        .popup-body .hint { font-size: 0.8rem; color: #9ca3af; margin-top: 4px; }
+        .popup-footer {
+            display: flex; justify-content: flex-end; gap: 10px;
+            padding: 16px 24px; border-top: 1px solid #e5e7eb;
+            background: #f9fafb; border-radius: 0 0 16px 16px;
+        }
+        .popup-footer .btn { padding: 10px 24px; font-size: 0.95rem; border-radius: 8px; }
+
+        /* ===== Responsive ===== */
+        @media (max-width: 640px) {
+            .content-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+            .content-btn { padding: 14px 8px; min-height: 90px; }
+            .content-btn .icon { font-size: 1.6rem; }
+            .dashboard-header h1 { font-size: 1.8rem; }
+            .popup-box { width: 95vw; }
+        }
+
+        /* Dark mode support */
+        [data-theme="dark"] .upload-section,
+        [data-theme="dark"] .content-btn,
+        [data-theme="dark"] .popup-box { background: var(--card-bg); }
+        [data-theme="dark"] .upload-zone { background: #1e293b; border-color: #475569; }
+        [data-theme="dark"] .content-btn .label { color: var(--text-color); }
+        [data-theme="dark"] .popup-header { background: linear-gradient(135deg, #1e293b, #1e3a5f); }
+        [data-theme="dark"] .popup-footer { background: #1e293b; }
+        [data-theme="dark"] .popup-body select,
+        [data-theme="dark"] .popup-body input[type="text"],
+        [data-theme="dark"] .popup-body textarea { background: var(--input-bg); color: var(--text-color); border-color: var(--input-border); }
     </style>
 </head>
 <body>
-    <div class="dashboard-header" style="position: relative;">
-        <button onclick="aiClient.openSettings()" style="position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 8px 16px; border-radius: 20px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: 500; transition: all 0.2s; backdrop-filter: blur(5px);" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
-            ⚙️ 설정
-        </button>
+    <!-- ===== Header ===== -->
+    <div class="dashboard-header">
+        <button class="settings-btn" onclick="aiClient.openSettings()">⚙️ 설정</button>
         <h1>🚀 AI 콘텐츠 팩토리</h1>
-        <p>강의 하나로 23가지 콘텐츠를 만드는 마법의 도구상자</p>
-        <div id="apiStatusBadge" class="api-status">
+        <p>문서 하나로 26가지 콘텐츠를 자동 생성하세요</p>
+        <div id="apiStatusBadge" style="display:inline-block; padding:5px 15px; border-radius:20px; margin-top:12px; font-size:0.9rem; background:rgba(255,255,255,0.15); color:white;">
             API 설정 확인 중...
         </div>
     </div>
 
     <div class="container" style="max-width: 1200px;">
-        
-        <!-- NEW: Workflow Section -->
-        <div class="workflow-section">
-            <div class="workflow-header">
-                <h2 style="margin:0;">⚡ 원클릭 패키지 생성 (커스텀)</h2>
-                <span class="workflow-badge">New</span>
+
+        <!-- ===== STEP 1: Upload & Cache ===== -->
+        <div class="upload-section">
+            <div class="upload-header">
+                <h2>📄 1단계: 원본 문서 업로드</h2>
+                <span class="badge">필수</span>
             </div>
-            <p style="color:#666; margin-bottom:20px;">
-                여러 파일을 업로드하고, 원하는 작업만 골라서 한 번에 실행하세요.
+            <p style="color:#64748b; margin:-10px 0 20px; font-size:0.9rem;">
+                강의, 도서, 텍스트 등 어떤 문서든 업로드하면 캐시에 저장되고, 아래 26가지 콘텐츠 버튼이 활성화됩니다.
             </p>
-            
-            <div class="workflow-input-area">
-                <!-- App Selection -->
-                <h4 style="margin: 0 0 10px 0;">1. 생성할 콘텐츠 선택</h4>
-                <div id="appSelectGrid" class="app-select-grid">
-                    <!-- JS Generated -->
-                </div>
 
-                <!-- Input Source Selection -->
-                <h4 style="margin: 20px 0 10px 0;">2. 강의 내용 입력</h4>
-                <div style="display: flex; gap: 10px; margin-bottom: 15px; border-bottom: 1px solid #e5e7eb; padding-bottom: 10px;">
-                    <button id="wfSourceDirect" class="workflow-tab active" onclick="switchWfInputSource('direct')" style="margin: 0;">📝 직접 입력 / 파일 업로드</button>
-                    <button id="wfSourceCache" class="workflow-tab" onclick="switchWfInputSource('cache')" style="margin: 0;">💾 캐시된 데이터 사용</button>
+            <!-- Source Tabs -->
+            <div class="source-tabs">
+                <button class="source-tab active" onclick="switchSource('upload')" id="tabUpload">📂 파일 업로드 / 직접 입력</button>
+                <button class="source-tab" onclick="switchSource('cache')" id="tabCache">💾 캐시된 데이터 사용</button>
+            </div>
+
+            <!-- Upload Mode -->
+            <div id="sourceUpload">
+                <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()"
+                     ondragover="event.preventDefault(); this.classList.add('dragover')"
+                     ondragleave="this.classList.remove('dragover')"
+                     ondrop="handleDrop(event)">
+                    <input type="file" id="fileInput" multiple accept=".txt,.md,.vtt,.srt,.json,.csv,.html,.pdf" style="display:none" onchange="handleFiles(this.files)">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <p style="font-size:1rem; font-weight:600; color:#475569;">클릭 또는 드래그하여 파일 업로드</p>
+                    <p>.txt, .md, .vtt, .srt, .json, .csv, .html 등</p>
                 </div>
-                
-                <!-- Direct Input Mode -->
-                <div id="wfDirectInput" style="display: block;">
-                    <div class="file-upload-zone" onclick="document.getElementById('wfFiles').click()">
-                        <input type="file" id="wfFiles" multiple style="display:none" onchange="handleFileSelect(this)">
-                        <div>📂 클릭하여 파일 업로드 (.txt, .md, .vtt, .srt 등)</div>
-                        <div id="wfFileList" class="file-list"></div>
-                    </div>
-                    
-                    <textarea id="wfInput" placeholder="파일 내용은 여기에 자동으로 합쳐집니다. 직접 내용을 수정하거나 추가할 수도 있습니다."></textarea>
-                </div>
-                
-                <!-- Cache Input Mode -->
-                <div id="wfCacheInput" style="display: none;">
-                    <div id="wfCacheSelectorContainer"></div>
-                    <small style="color: #666; display: block; margin-top: 10px;">
-                        💡 캐시된 데이터가 없으면 위의 "직접 입력" 탭에서 파일을 업로드하고 "💾 현재 내용을 캐시 서버에 저장" 버튼을 먼저 사용하세요.
-                    </small>
-                </div>
-                
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px;">
-                    <div>
-                        <button class="btn btn-sm btn-outline" onclick="saveWfInputToCache()">💾 현재 내용을 캐시 서버에 저장 (재사용용)</button>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <div id="wfStatus" class="step-progress">
-                            <!-- Steps will appear here -->
-                        </div>
-                        <button class="btn btn-primary" onclick="runPackageWorkflow()" style="padding: 10px 25px;">✨ 선택한 콘텐츠 일괄 생성</button>
-                    </div>
+                <div id="fileListArea" class="file-list-area"></div>
+
+                <textarea id="directInput" placeholder="파일 내용이 여기에 표시됩니다. 직접 붙여넣기도 가능합니다." style="margin-top:10px;"></textarea>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; flex-wrap:wrap; gap:10px;">
+                    <span id="charCount" style="font-size:0.8rem; color:#9ca3af;">0자</span>
+                    <button class="btn btn-primary" onclick="cacheCurrentInput()" style="padding:10px 28px; font-size:1rem;">
+                        💾 캐시에 저장하고 콘텐츠 생성 준비
+                    </button>
                 </div>
             </div>
 
-            <div id="wfResult" class="workflow-result-area">
-                <div id="wfTabs" class="workflow-tabs">
-                    <!-- Tabs will appear here -->
-                </div>
-                
-                <div id="wfContents">
-                    <!-- Contents will appear here -->
-                </div>
+            <!-- Cache Mode -->
+            <div id="sourceCache" style="display:none;">
+                <div id="cacheSelectorArea"></div>
+                <p style="font-size:0.8rem; color:#9ca3af; margin-top:10px;">
+                    💡 저장된 캐시가 없으면 위 "파일 업로드" 탭에서 먼저 문서를 업로드하세요.
+                </p>
+            </div>
+
+            <!-- Cache Status -->
+            <div id="cacheStatus" class="cache-status empty" style="margin-top:16px;">
+                <i class="fas fa-info-circle"></i>
+                <span>아직 캐시된 데이터가 없습니다. 문서를 업로드하고 저장해주세요.</span>
             </div>
         </div>
 
-        <!-- 1. 강의 스크립트 처리 -->
-        <div class="category-section">
-            <h2 class="category-title">🎬 강의 스크립트 처리</h2>
-            <div class="app-grid">
-                <a href="01_transcript_cleaner.html" class="app-card">
-                    <div class="app-icon">🎤</div>
-                    <div class="app-title">트랜스크립트 정제기</div>
-                    <div class="app-desc">STT로 변환된 거친 스크립트를 깔끔한 문장으로 다듬습니다.</div>
-                </a>
-                <a href="02_segment_splitter.html" class="app-card">
-                    <div class="app-icon">🧩</div>
-                    <div class="app-title">세그먼트 분할기</div>
-                    <div class="app-desc">긴 강의를 주제별 챕터로 자동으로 나누고 구조화합니다.</div>
-                </a>
-                <a href="03_summary_generator.html" class="app-card">
-                    <div class="app-icon">📝</div>
-                    <div class="app-title">강의 요약 생성기</div>
-                    <div class="app-desc">3줄 요약부터 상세 요약까지 다양한 길이로 요약합니다.</div>
-                </a>
+        <!-- ===== STEP 2: 26 Content Buttons ===== -->
+        <div style="margin-bottom:30px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
+                <h2 style="margin:0; font-size:1.5rem;">🎨 2단계: 콘텐츠 생성</h2>
+                <span id="activeCount" class="badge badge-green" style="font-size:0.85rem;">0 / 26 활성</span>
             </div>
+            <p style="color:#64748b; margin-top:-10px; margin-bottom:24px; font-size:0.9rem;">
+                버튼을 클릭하면 세부 설정 팝업이 열립니다. 설정 후 해당 도구 페이지로 이동하여 콘텐츠가 생성됩니다.
+            </p>
         </div>
 
-        <!-- 2. 콘텐츠 재구성 -->
-        <div class="category-section">
-            <h2 class="category-title">📚 콘텐츠 재구성</h2>
-            <div class="app-grid">
-                <a href="04_blog_converter.html" class="app-card">
-                    <div class="app-icon">✍️</div>
-                    <div class="app-title">블로그 포스트 변환기</div>
-                    <div class="app-desc">강의 내용을 SEO 최적화된 블로그 포스팅으로 변환합니다.</div>
-                </a>
-                <a href="05_slide_extractor.html" class="app-card">
-                    <div class="app-icon">🖥️</div>
-                    <div class="app-title">슬라이드 스크립트 추출</div>
-                    <div class="app-desc">발표 자료 제작을 위한 슬라이드별 대본을 추출합니다.</div>
-                </a>
-                <a href="06_faq_generator.html" class="app-card">
-                    <div class="app-icon">❓</div>
-                    <div class="app-title">FAQ 자동 생성기</div>
-                    <div class="app-desc">학습자가 궁금해할 만한 질문과 답변 세트를 만듭니다.</div>
-                </a>
-            </div>
+        <!-- Category: 강의 스크립트 처리 -->
+        <div class="content-grid-section">
+            <div class="section-title">🎬 강의 스크립트 처리</div>
+            <div class="content-grid" id="grid-script"></div>
         </div>
 
-        <!-- 3. 학습 자료 생성 -->
-        <div class="category-section">
-            <h2 class="category-title">📖 학습 자료 생성</h2>
-            <div class="app-grid">
-                <a href="07_note_template.html" class="app-card">
-                    <div class="app-icon">📓</div>
-                    <div class="app-title">강의 노트 템플릿</div>
-                    <div class="app-desc">학생들이 빈칸을 채우며 공부할 수 있는 워크시트를 만듭니다.</div>
-                </a>
-                <a href="08_quiz_generator.html" class="app-card">
-                    <div class="app-icon">💯</div>
-                    <div class="app-title">퀴즈 & 문제 생성기</div>
-                    <div class="app-desc">객관식 문제와 해설을 난이도별로 자동 출제합니다.</div>
-                </a>
-                <a href="09_glossary_generator.html" class="app-card">
-                    <div class="app-icon">📖</div>
-                    <div class="app-title">용어집 자동 생성기</div>
-                    <div class="app-desc">강의에 나오는 전문 용어를 추출하여 사전을 만듭니다.</div>
-                </a>
-            </div>
+        <!-- Category: 콘텐츠 재구성 -->
+        <div class="content-grid-section">
+            <div class="section-title">📚 콘텐츠 재구성</div>
+            <div class="content-grid" id="grid-restructure"></div>
         </div>
 
-        <!-- 4. 소셜 미디어 콘텐츠 -->
-        <div class="category-section">
-            <h2 class="category-title">📱 소셜 미디어 콘텐츠</h2>
-            <div class="app-grid">
-                <a href="10_social_snippet.html" class="app-card">
-                    <div class="app-icon">📱</div>
-                    <div class="app-title">소셜 미디어 스니펫</div>
-                    <div class="app-desc">인스타, 트위터, 링크드인 맞춤형 홍보 글을 작성합니다.</div>
-                </a>
-                <a href="11_quote_card.html" class="app-card">
-                    <div class="app-icon">🖼️</div>
-                    <div class="app-title">인용구 카드 생성기</div>
-                    <div class="app-desc">강의 속 명언을 찾아 시각적인 카드 이미지로 만듭니다.</div>
-                </a>
-                <a href="12_youtube_metadata.html" class="app-card">
-                    <div class="app-icon">▶️</div>
-                    <div class="app-title">유튜브 메타데이터</div>
-                    <div class="app-desc">유튜브 영상 설명란, 챕터, 해시태그를 자동 생성합니다.</div>
-                </a>
-            </div>
+        <!-- Category: 학습 자료 생성 -->
+        <div class="content-grid-section">
+            <div class="section-title">📖 학습 자료 생성</div>
+            <div class="content-grid" id="grid-learning"></div>
         </div>
 
-        <!-- 5. 콘텐츠 분석 & 최적화 -->
-        <div class="category-section">
-            <h2 class="category-title">📊 콘텐츠 분석 & 최적화</h2>
-            <div class="app-grid">
-                <a href="13_content_analysis.html" class="app-card">
-                    <div class="app-icon">🧐</div>
-                    <div class="app-title">강의 품질 분석</div>
-                    <div class="app-desc">참여도, 명확성, 톤앤매너 등 콘텐츠 품질을 진단합니다.</div>
-                </a>
-                <a href="14_seo_optimizer.html" class="app-card">
-                    <div class="app-icon">🔍</div>
-                    <div class="app-title">SEO 키워드 최적화</div>
-                    <div class="app-desc">검색 노출을 위한 키워드 밀도 분석 및 개선안을 제공합니다.</div>
-                </a>
-                <a href="15_readability_checker.html" class="app-card">
-                    <div class="app-icon">👓</div>
-                    <div class="app-title">가독성 체커</div>
-                    <div class="app-desc">문장 길이와 어휘 난이도를 분석해 읽기 쉽게 교정합니다.</div>
-                </a>
-            </div>
+        <!-- Category: 소셜 미디어 콘텐츠 -->
+        <div class="content-grid-section">
+            <div class="section-title">📱 소셜 미디어 콘텐츠</div>
+            <div class="content-grid" id="grid-social"></div>
         </div>
 
-        <!-- 6. 타겟별 맞춤 변환 -->
-        <div class="category-section">
-            <h2 class="category-title">🎯 타겟별 맞춤 변환</h2>
-            <div class="app-grid">
-                <a href="16_difficulty_leveler.html" class="app-card">
-                    <div class="app-icon">📶</div>
-                    <div class="app-title">난이도별 버전 생성</div>
-                    <div class="app-desc">하나의 내용을 초급/중급/고급 버전으로 각각 재작성합니다.</div>
-                </a>
-                <a href="17_translation_prep.html" class="app-card">
-                    <div class="app-icon">🌐</div>
-                    <div class="app-title">번역 준비 도구</div>
-                    <div class="app-desc">번역 시 주의해야 할 고유명사와 문화적 맥락을 정리합니다.</div>
-                </a>
-                <a href="18_kids_converter.html" class="app-card">
-                    <div class="app-icon">🐥</div>
-                    <div class="app-title">키즈 콘텐츠 변환기</div>
-                    <div class="app-desc">어려운 내용을 어린이가 이해하기 쉬운 동화처럼 바꿉니다.</div>
-                </a>
-            </div>
+        <!-- Category: 콘텐츠 분석 & 최적화 -->
+        <div class="content-grid-section">
+            <div class="section-title">📊 콘텐츠 분석 & 최적화</div>
+            <div class="content-grid" id="grid-analysis"></div>
         </div>
 
-        <!-- 7. 콘텐츠 패키징 -->
-        <div class="category-section">
-            <h2 class="category-title">📦 콘텐츠 패키징</h2>
-            <div class="app-grid">
-                <a href="19_ebook_generator.html" class="app-card">
-                    <div class="app-icon">📚</div>
-                    <div class="app-title">전자책 생성기</div>
-                    <div class="app-desc">강의 원고를 전자책 출판을 위한 목차와 챕터로 구성합니다.</div>
-                </a>
-                <a href="20_newsletter_template.html" class="app-card">
-                    <div class="app-icon">📧</div>
-                    <div class="app-title">뉴스레터 템플릿</div>
-                    <div class="app-desc">구독자에게 보낼 이메일 뉴스레터 HTML 코드를 생성합니다.</div>
-                </a>
-                <a href="21_workbook_generator.html" class="app-card">
-                    <div class="app-icon">🛠️</div>
-                    <div class="app-title">워크북 생성기</div>
-                    <div class="app-desc">실습과 액션 플랜이 포함된 워크북 자료를 만듭니다.</div>
-                </a>
-            </div>
+        <!-- Category: 타겟별 맞춤 변환 -->
+        <div class="content-grid-section">
+            <div class="section-title">🎯 타겟별 맞춤 변환</div>
+            <div class="content-grid" id="grid-target"></div>
         </div>
 
-        <!-- 8. 콘텐츠 재활용 -->
-        <div class="category-section">
-            <h2 class="category-title">🔄 콘텐츠 재활용</h2>
-            <div class="app-grid">
-                <a href="22_series_planner.html" class="app-card">
-                    <div class="app-icon">📅</div>
-                    <div class="app-title">시리즈 콘텐츠 플래너</div>
-                    <div class="app-desc">하나의 주제를 다양한 채널로 확장하는 OSMU 전략을 짭니다.</div>
-                </a>
-                <a href="23_content_remix.html" class="app-card">
-                    <div class="app-icon">🔀</div>
-                    <div class="app-title">콘텐츠 리믹스 도구</div>
-                    <div class="app-desc">서로 다른 강의 내용을 융합하여 새로운 콘텐츠를 만듭니다.</div>
-                </a>
-            </div>
+        <!-- Category: 콘텐츠 패키징 -->
+        <div class="content-grid-section">
+            <div class="section-title">📦 콘텐츠 패키징</div>
+            <div class="content-grid" id="grid-packaging"></div>
         </div>
 
-        <!-- 9. 판매 및 배포 -->
-        <div class="category-section">
-            <h2 class="category-title">💸 판매 및 배포</h2>
-            <div class="app-grid">
-                <a href="24_content_product_generator.html" class="app-card">
-                    <div class="app-icon">🛍️</div>
-                    <div class="app-title">상품 등록 자동화</div>
-                    <div class="app-desc">콘텐츠 상세 페이지, 가격, 태그 등을 자동으로 생성하여 판매 등록을 돕습니다.</div>
-                </a>
+        <!-- Category: 콘텐츠 재활용 & 확장 -->
+        <div class="content-grid-section">
+            <div class="section-title">🔄 콘텐츠 재활용 & 확장</div>
+            <div class="content-grid" id="grid-recycle"></div>
+        </div>
+
+        <!-- Category: 판매 및 배포 -->
+        <div class="content-grid-section">
+            <div class="section-title">💸 판매 및 배포</div>
+            <div class="content-grid" id="grid-sales"></div>
+        </div>
+    </div>
+
+    <!-- ===== Settings Popup ===== -->
+    <div class="popup-overlay" id="popupOverlay" onclick="if(event.target===this) closePopup()">
+        <div class="popup-box">
+            <div class="popup-header">
+                <h3 id="popupTitle">설정</h3>
+                <button class="popup-close" onclick="closePopup()">&times;</button>
+            </div>
+            <div class="popup-body" id="popupBody">
+                <!-- Dynamic content -->
+            </div>
+            <div class="popup-footer">
+                <button class="btn btn-outline" onclick="closePopup()">취소</button>
+                <button class="btn btn-primary" id="popupConfirmBtn" onclick="confirmPopup()">🚀 생성하기</button>
             </div>
         </div>
     </div>
 
-    <!-- Hidden Settings Modal Trigger via JS -->
     <script src="shared/api_client.js"></script>
     <script>
-        // Check API Status
-        function checkApiStatus() {
-            const openaiKey = localStorage.getItem('openai_key');
-            const geminiKey = localStorage.getItem('gemini_key');
-            const badge = document.getElementById('apiStatusBadge');
-            
-            if (openaiKey || geminiKey) {
-                const modelId = localStorage.getItem('model_id');
-                const provider = localStorage.getItem('provider') || 'openai';
-                // 모델 ID가 있으면 표시, 없으면 Provider 표시
-                const displayModel = modelId || (provider === 'openai' ? 'OpenAI' : 'Gemini');
-                
-                badge.innerHTML = `✅ API 연결됨 (${displayModel})`;
-                badge.classList.add('active');
-            } else {
-                badge.innerHTML = `⚠️ API 키 설정 필요 (우측 상단 설정 클릭)`;
-                badge.classList.remove('active');
-            }
+    // ============================================================
+    // 26 Content Types Configuration
+    // ============================================================
+    const CONTENT_TYPES = [
+        // 강의 스크립트 처리
+        { id: 1,  icon: '🎤', name: '트랜스크립트 정제', page: '01_transcript_cleaner.html', category: 'script',
+          desc: 'STT 스크립트를 깔끔한 문어체로 다듬기',
+          settings: [
+            { key: 'style', label: '정제 스타일', type: 'select', options: ['문어체 (격식)', '구어체 (친근)', '학술체'], default: '문어체 (격식)' },
+            { key: 'keepFillers', label: '간투사(음, 어) 유지', type: 'select', options: ['완전 제거', '일부 유지', '전부 유지'], default: '완전 제거' }
+          ]},
+        { id: 2,  icon: '🧩', name: '세그먼트 분할', page: '02_segment_splitter.html', category: 'script',
+          desc: '긴 강의를 주제별 챕터로 자동 분할',
+          settings: [
+            { key: 'segments', label: '목표 챕터 수', type: 'select', options: ['자동 감지', '3~5개', '5~10개', '10개 이상'], default: '자동 감지' }
+          ]},
+        { id: 3,  icon: '📝', name: '강의 요약', page: '03_summary_generator.html', category: 'script',
+          desc: '3줄 요약부터 상세 요약까지',
+          settings: [
+            { key: 'length', label: '요약 길이', type: 'select', options: ['3줄 핵심 요약', '중간 요약 (500자)', '상세 요약 (1000자+)'], default: '중간 요약 (500자)' },
+            { key: 'format', label: '요약 형식', type: 'select', options: ['불릿 포인트', '문단형', '마인드맵'], default: '불릿 포인트' }
+          ]},
+
+        // 콘텐츠 재구성
+        { id: 4,  icon: '✍️', name: '블로그 포스트', page: '04_blog_converter.html', category: 'restructure',
+          desc: 'SEO 최적화된 블로그 글로 변환',
+          settings: [
+            { key: 'tone', label: '톤앤매너', type: 'select', options: ['전문적/정보성', '친근/대화체', '영감/동기부여'], default: '전문적/정보성' },
+            { key: 'wordCount', label: '목표 글자 수', type: 'select', options: ['1000자 내외', '2000자 내외', '3000자 이상'], default: '2000자 내외' }
+          ]},
+        { id: 5,  icon: '🖥️', name: '슬라이드 스크립트', page: '05_slide_extractor.html', category: 'restructure',
+          desc: 'PPT 발표용 슬라이드 대본 추출',
+          settings: [
+            { key: 'slides', label: '슬라이드 수', type: 'select', options: ['5~10장', '10~20장', '20장 이상'], default: '10~20장' }
+          ]},
+        { id: 6,  icon: '❓', name: 'FAQ 생성', page: '06_faq_generator.html', category: 'restructure',
+          desc: '학습자 예상 질문과 답변 세트',
+          settings: [
+            { key: 'count', label: 'FAQ 개수', type: 'select', options: ['5개', '7개', '10개', '15개'], default: '7개' },
+            { key: 'difficulty', label: '난이도', type: 'select', options: ['초급 위주', '중급 위주', '고급 위주', '혼합'], default: '혼합' }
+          ]},
+
+        // 학습 자료 생성
+        { id: 7,  icon: '📓', name: '강의 노트 템플릿', page: '07_note_template.html', category: 'learning',
+          desc: '빈칸 채우기 워크시트',
+          settings: [
+            { key: 'blanks', label: '빈칸 비율', type: 'select', options: ['적음 (핵심만)', '보통', '많음 (챌린지)'], default: '보통' }
+          ]},
+        { id: 8,  icon: '💯', name: '퀴즈 & 문제', page: '08_quiz_generator.html', category: 'learning',
+          desc: '객관식 문제 및 해설 자동 출제',
+          settings: [
+            { key: 'qcount', label: '문제 수', type: 'select', options: ['5문제', '10문제', '15문제', '20문제'], default: '10문제' },
+            { key: 'qtype', label: '문제 유형', type: 'select', options: ['객관식만', 'O/X만', '주관식만', '혼합'], default: '혼합' },
+            { key: 'difficulty', label: '난이도', type: 'select', options: ['초급', '중급', '고급', '혼합 (초/중/고)'], default: '혼합 (초/중/고)' }
+          ]},
+        { id: 9,  icon: '📖', name: '용어집', page: '09_glossary_generator.html', category: 'learning',
+          desc: '전문 용어 추출 및 사전 생성',
+          settings: [
+            { key: 'count', label: '용어 수', type: 'select', options: ['5~10개', '10~20개', '20개 이상'], default: '10~20개' },
+            { key: 'includeEn', label: '영어 병기', type: 'select', options: ['포함', '제외'], default: '포함' }
+          ]},
+
+        // 소셜 미디어 콘텐츠
+        { id: 10, icon: '📱', name: 'SNS 스니펫', page: '10_social_snippet.html', category: 'social',
+          desc: '인스타/트위터/링크드인 맞춤 홍보글',
+          settings: [
+            { key: 'platforms', label: '플랫폼', type: 'select', options: ['전체 (인스타+트위터+링크드인)', '인스타그램만', '트위터만', '링크드인만'], default: '전체 (인스타+트위터+링크드인)' },
+            { key: 'hashtagCount', label: '해시태그 수', type: 'select', options: ['5개', '10개', '15개'], default: '10개' }
+          ]},
+        { id: 11, icon: '🖼️', name: '인용구 카드', page: '11_quote_card.html', category: 'social',
+          desc: '명언 추출 및 비주얼 카드 생성',
+          settings: [
+            { key: 'count', label: '인용구 수', type: 'select', options: ['3개', '5개', '10개'], default: '5개' }
+          ]},
+        { id: 12, icon: '▶️', name: '유튜브 메타데이터', page: '12_youtube_metadata.html', category: 'social',
+          desc: '제목/설명란/챕터/해시태그 자동생성',
+          settings: [
+            { key: 'titleStyle', label: '제목 스타일', type: 'select', options: ['정보형', '호기심 유발형', '숫자 활용형'], default: '호기심 유발형' }
+          ]},
+
+        // 콘텐츠 분석 & 최적화
+        { id: 13, icon: '🧐', name: '강의 품질 분석', page: '13_content_analysis.html', category: 'analysis',
+          desc: '참여도/명확성/톤앤매너 진단',
+          settings: [
+            { key: 'focus', label: '분석 초점', type: 'select', options: ['종합 분석', '참여도 중심', '명확성 중심', '톤앤매너 중심'], default: '종합 분석' }
+          ]},
+        { id: 14, icon: '🔍', name: 'SEO 키워드 최적화', page: '14_seo_optimizer.html', category: 'analysis',
+          desc: '검색 노출을 위한 키워드 전략',
+          settings: [
+            { key: 'targetKeyword', label: '타겟 키워드 (선택)', type: 'text', placeholder: '예: AI 강의, 머신러닝 입문' }
+          ]},
+        { id: 15, icon: '👓', name: '가독성 체커', page: '15_readability_checker.html', category: 'analysis',
+          desc: '문장 길이 및 어휘 난이도 분석',
+          settings: [
+            { key: 'audience', label: '타겟 독자', type: 'select', options: ['일반 대중', '전공자/전문가', '중고등학생', '초등학생'], default: '일반 대중' }
+          ]},
+
+        // 타겟별 맞춤 변환
+        { id: 16, icon: '📶', name: '난이도별 버전', page: '16_difficulty_leveler.html', category: 'target',
+          desc: '초급/중급/고급 버전으로 재작성',
+          settings: [
+            { key: 'levels', label: '생성할 버전', type: 'select', options: ['초급 + 고급', '초급 + 중급 + 고급', '초급만', '고급만'], default: '초급 + 중급 + 고급' }
+          ]},
+        { id: 17, icon: '🌐', name: '번역 준비', page: '17_translation_prep.html', category: 'target',
+          desc: '고유명사/문화적 맥락 정리',
+          settings: [
+            { key: 'targetLang', label: '번역 대상 언어', type: 'select', options: ['영어', '일본어', '중국어 (간체)', '스페인어', '기타'], default: '영어' }
+          ]},
+        { id: 18, icon: '🐥', name: '키즈 콘텐츠', page: '18_kids_converter.html', category: 'target',
+          desc: '어린이용 동화체로 변환',
+          settings: [
+            { key: 'ageGroup', label: '대상 연령', type: 'select', options: ['유아 (5~7세)', '초등 저학년 (8~10세)', '초등 고학년 (11~13세)'], default: '초등 저학년 (8~10세)' }
+          ]},
+
+        // 콘텐츠 패키징
+        { id: 19, icon: '📚', name: '전자책 생성', page: '19_ebook_generator.html', category: 'packaging',
+          desc: '목차/챕터 구성 및 전자책 출판 준비',
+          settings: [
+            { key: 'chapters', label: '챕터 수', type: 'select', options: ['자동 결정', '5장', '7장', '10장', '15장'], default: '자동 결정' },
+            { key: 'style', label: '문체', type: 'select', options: ['교과서 스타일', '에세이 스타일', '실용서 스타일'], default: '실용서 스타일' },
+            { key: 'includePreface', label: '서문 포함', type: 'select', options: ['포함', '제외'], default: '포함' },
+            { key: 'extras', label: '부가 요소', type: 'select', options: ['없음', '각 챕터 요약 포함', '연습문제 포함', '요약 + 연습문제'], default: '각 챕터 요약 포함' }
+          ]},
+        { id: 20, icon: '📧', name: '뉴스레터', page: '20_newsletter_template.html', category: 'packaging',
+          desc: '이메일 뉴스레터 HTML 생성',
+          settings: [
+            { key: 'tone', label: '톤', type: 'select', options: ['공식적', '친근한', '캐주얼'], default: '친근한' },
+            { key: 'cta', label: 'CTA 유형', type: 'select', options: ['링크 클릭', '답장 유도', '구매 유도'], default: '링크 클릭' }
+          ]},
+        { id: 21, icon: '🛠️', name: '워크북', page: '21_workbook_generator.html', category: 'packaging',
+          desc: '실습/액션플랜 포함 워크북',
+          settings: [
+            { key: 'format', label: '워크북 형식', type: 'select', options: ['이론+실습', '실습 위주', '체크리스트 위주'], default: '이론+실습' }
+          ]},
+
+        // 콘텐츠 재활용 & 확장
+        { id: 22, icon: '📅', name: '시리즈 플래너', page: '22_series_planner.html', category: 'recycle',
+          desc: 'OSMU 다채널 확장 전략',
+          settings: [
+            { key: 'episodes', label: '시리즈 편수', type: 'select', options: ['3부작', '5부작', '7부작', '10부작'], default: '5부작' }
+          ]},
+        { id: 23, icon: '🔀', name: '콘텐츠 리믹스', page: '23_content_remix.html', category: 'recycle',
+          desc: '다른 주제와 융합한 새 콘텐츠',
+          settings: [
+            { key: 'remixStyle', label: '리믹스 방향', type: 'select', options: ['트렌드 결합', '다른 분야 융합', '반대 관점 제시'], default: '트렌드 결합' }
+          ]},
+        { id: 24, icon: '🎙️', name: '팟캐스트 대본', page: '25_podcast_script.html', category: 'recycle',
+          desc: '팟캐스트/오디오용 대화형 대본',
+          settings: [
+            { key: 'format', label: '대본 형식', type: 'select', options: ['1인 나레이션', '2인 대화', '인터뷰 형식'], default: '2인 대화' },
+            { key: 'duration', label: '예상 길이', type: 'select', options: ['5분', '10분', '20분', '30분'], default: '10분' }
+          ]},
+
+        // 판매 및 배포
+        { id: 25, icon: '🛍️', name: '상품 등록 자동화', page: '24_content_product_generator.html', category: 'sales',
+          desc: '상세페이지/가격/태그 자동 생성',
+          settings: [
+            { key: 'platform', label: '판매 플랫폼', type: 'select', options: ['범용', '클래스101', '탈잉', '크몽', 'KDP'], default: '범용' },
+            { key: 'priceRange', label: '가격대', type: 'select', options: ['무료', '1~3만원', '3~10만원', '10만원 이상'], default: '3~10만원' }
+          ]},
+        { id: 26, icon: '📊', name: '인포그래픽 구성안', page: '26_infographic.html', category: 'sales',
+          desc: '시각적 인포그래픽 레이아웃 설계',
+          settings: [
+            { key: 'layout', label: '레이아웃', type: 'select', options: ['타임라인형', '비교형', '프로세스형', '통계형'], default: '프로세스형' },
+            { key: 'dataPoints', label: '핵심 데이터 수', type: 'select', options: ['3~5개', '5~8개', '8개 이상'], default: '5~8개' }
+          ]}
+    ];
+
+    // Category -> Grid ID mapping
+    const CATEGORY_GRIDS = {
+        script: 'grid-script',
+        restructure: 'grid-restructure',
+        learning: 'grid-learning',
+        social: 'grid-social',
+        analysis: 'grid-analysis',
+        target: 'grid-target',
+        packaging: 'grid-packaging',
+        recycle: 'grid-recycle',
+        sales: 'grid-sales'
+    };
+
+    // ============================================================
+    // State
+    // ============================================================
+    let cachedDataReady = false;
+    let currentCacheName = null;
+    let currentPopupContentId = null;
+    let uploadedFiles = [];
+
+    // ============================================================
+    // Initialization
+    // ============================================================
+    window.addEventListener('load', () => {
+        checkApiStatus();
+        renderContentButtons();
+        checkExistingCache();
+
+        // Auto-refresh on settings save
+        const origSave = aiClient.saveSettings;
+        aiClient.saveSettings = function() {
+            origSave.call(aiClient);
+            setTimeout(checkApiStatus, 100);
+        };
+
+        // Char count
+        document.getElementById('directInput').addEventListener('input', () => {
+            const len = document.getElementById('directInput').value.length;
+            document.getElementById('charCount').textContent = len.toLocaleString() + '자';
+        });
+    });
+
+    // ============================================================
+    // API Status
+    // ============================================================
+    function checkApiStatus() {
+        const openaiKey = localStorage.getItem('openai_key');
+        const geminiKey = localStorage.getItem('gemini_key');
+        const badge = document.getElementById('apiStatusBadge');
+        if (openaiKey || geminiKey) {
+            const modelId = localStorage.getItem('model_id') || (localStorage.getItem('provider') === 'gemini' ? 'Gemini' : 'OpenAI');
+            badge.innerHTML = `✅ API 연결됨 (${modelId})`;
+            badge.style.background = 'rgba(16,185,129,0.2)';
+            badge.style.border = '1px solid rgba(16,185,129,0.4)';
+        } else {
+            badge.innerHTML = '⚠️ API 키 설정 필요 (우측 상단 설정)';
+            badge.style.background = 'rgba(255,255,255,0.15)';
         }
+    }
 
-        // Initialize
-        window.addEventListener('load', () => {
-            checkApiStatus();
-            
-            // Override settings save to refresh status
-            const originalSave = aiClient.saveSettings;
-            aiClient.saveSettings = function() {
-                originalSave.call(aiClient);
-                setTimeout(checkApiStatus, 100);
-            };
-
-            // Init App Selection Grid
-            initAppGrid();
+    // ============================================================
+    // Render 26 Content Buttons
+    // ============================================================
+    function renderContentButtons() {
+        // Clear all grids
+        Object.values(CATEGORY_GRIDS).forEach(gridId => {
+            const el = document.getElementById(gridId);
+            if (el) el.innerHTML = '';
         });
 
-        // --- Workflow Logic ---
-        
-        // 24 Apps Configuration (개별 HTML과 동일한 systemPrompt 사용)
-        const APPS_CONFIG = [
-            { id: 'app01', name: '트랜스크립트 정제', icon: '🎤', prompt: '입력된 스크립트의 불필요한 반복어(음, 어 등)를 제거하고 문장 부호를 정리하여 깔끔한 문어체 텍스트로 다듬어주세요.' },
-            { id: 'app02', name: '세그먼트 분할', icon: '🧩', prompt: '입력된 내용을 주제별로 챕터를 나누고, 각 챕터의 제목과 요약을 JSON 배열로 작성해주세요. [{"title":"...", "content":"..."}]', isJson: true },
-            { id: 'app03', name: '강의 요약', icon: '📝', prompt: '이 강의 내용을 3줄 요약, 핵심 요약(불릿포인트), 전체 결론 순으로 정리해주세요.' },
-            { id: 'app04', name: '블로그 포스트', icon: '✍️', prompt: '이 강의 내용을 바탕으로 SEO에 최적화된 블로그 포스트를 마크다운 형식으로 작성해주세요. (제목, 서론, 본론, 결론 구조)' },
-            { id: 'app05', name: '슬라이드 스크립트', icon: '🖥️', prompt: '이 내용을 발표용 PPT 슬라이드로 만들려고 합니다. 각 슬라이드별 핵심 내용과 대본을 구성해주세요.' },
-            { id: 'app06', name: 'FAQ 생성', icon: '❓', 
-              prompt: `당신은 교육 콘텐츠 기획자입니다. 강의 내용을 바탕으로 학습자들이 가장 궁금해할 만한 FAQ 5-7개를 생성해주세요. 모든 질문과 답변은 한국어로 작성해주세요.
-            
-응답 형식(JSON Array):
-[
-    {
-        "category": "개념/방법/문제해결 중 택1",
-        "question": "질문 내용 (~인가요? ~어떻게 하나요?)",
-        "answer": "친절하고 명확한 답변"
+        CONTENT_TYPES.forEach(ct => {
+            const gridEl = document.getElementById(CATEGORY_GRIDS[ct.category]);
+            if (!gridEl) return;
+
+            const btn = document.createElement('div');
+            btn.className = 'content-btn' + (cachedDataReady ? '' : ' disabled');
+            btn.id = `cbtn-${ct.id}`;
+            btn.onclick = () => openContentPopup(ct.id);
+            btn.innerHTML = `
+                <span class="num">${String(ct.id).padStart(2, '0')}</span>
+                <span class="icon">${ct.icon}</span>
+                <span class="label">${ct.name}</span>
+            `;
+            btn.title = ct.desc;
+            gridEl.appendChild(btn);
+        });
+
+        updateActiveCount();
     }
-]`, isJson: true, renderType: 'faq' },
-            { id: 'app07', name: '강의 노트', icon: '📓', 
-              prompt: `당신은 교육 자료 제작자입니다. 강의 내용을 바탕으로 학습자가 필기하며 공부할 수 있는 '빈칸 채우기' 형태의 강의 노트 HTML을 작성해주세요. 모든 내용은 한국어로 작성해주세요.
 
-다음 HTML 구조를 사용하여 응답해주세요 (html, head, body 태그 제외, div.note-page 내부 내용만):
-
-1. 강의 제목 및 날짜 기입란 (제목은 문서 내용에 맞게 자동 생성)
-2. [핵심 개념 섹션]: 중요 문장에서 핵심 키워드를 빈칸(________)으로 처리
-3. [주요 내용 요약]: 불릿 포인트로 정리
-4. [이해도 체크]: 3-4개의 체크박스 질문
-5. [메모]: 넓은 여백 공간
-
-스타일은 깔끔하게, 인라인 CSS 사용 가능.
-응답은 오직 HTML 코드만 출력하세요. 마크다운 코드 블록(\`\`\`)을 사용하지 마세요.`, renderType: 'note' },
-            { id: 'app08', name: '퀴즈 생성', icon: '💯', 
-              prompt: `당신은 시험 출제 위원입니다. 강의 내용을 바탕으로 초급, 중급, 고급 수준의 객관식 문제를 각각 3개씩 만들어주세요. 문제, 선지, 해설 등 모든 내용은 한국어로 작성해주세요.
-
-응답 형식(JSON Array):
-[
-    {
-        "id": 1,
-        "level": "초급/중급/고급",
-        "question": "문제 내용",
-        "options": ["선지1", "선지2", "선지3", "선지4"],
-        "correctIndex": 0,
-        "explanation": "정답 해설"
+    function updateActiveCount() {
+        const el = document.getElementById('activeCount');
+        const count = cachedDataReady ? 26 : 0;
+        el.textContent = `${count} / 26 활성`;
+        el.className = 'badge ' + (cachedDataReady ? 'badge-green' : '');
     }
-]`, isJson: true, renderType: 'quiz' },
-            { id: 'app09', name: '용어집', icon: '📖', 
-              prompt: `당신은 사전 편찬자입니다. 텍스트에서 학습자가 어려워할 만한 전문 용어 또는 핵심 개념을 5-10개 추출하여 용어집을 만들어주세요. 영어 병기를 제외한 모든 설명은 한국어로 작성해주세요.
 
-응답 형식(JSON Array):
-[
-    {
-        "term": "용어 (한글)",
-        "term_en": "Term (English)",
-        "definition": "쉽게 풀이한 정의",
-        "example": "문맥에 맞는 예시 문장"
+    function setButtonsEnabled(enabled) {
+        cachedDataReady = enabled;
+        CONTENT_TYPES.forEach(ct => {
+            const btn = document.getElementById(`cbtn-${ct.id}`);
+            if (btn) {
+                btn.classList.toggle('disabled', !enabled);
+            }
+        });
+        updateActiveCount();
     }
-]
 
-결과는 가나다순으로 정렬해주세요.`, isJson: true, renderType: 'glossary' },
-            { id: 'app10', name: 'SNS 스니펫', icon: '📱', prompt: '이 내용을 인스타그램, 트위터, 링크드인에 올릴 수 있도록 각 플랫폼별 스타일로 짧은 홍보글과 해시태그를 작성해주세요.' },
-            { id: 'app11', name: '인용구 추출', icon: '🖼️', prompt: '본문에서 가장 인상 깊고 공유하기 좋은 명언이나 핵심 문장 5개를 추출해주세요.' },
-            { id: 'app12', name: '유튜브 메타데이터', icon: '▶️', prompt: '유튜브 업로드를 위한 제목, 설명란(챕터 포함), 태그 목록을 작성해주세요.' },
-            { id: 'app13', name: '강의 품질 분석', icon: '🧐', prompt: '이 강의 내용의 명확성, 전달력, 구성 등을 분석하고 개선할 점을 피드백해주세요.' },
-            { id: 'app14', name: 'SEO 최적화', icon: '🔍', prompt: '이 콘텐츠의 주요 키워드를 분석하고, 검색 노출을 위해 추가하거나 강조해야 할 키워드 전략을 제안해주세요.' },
-            { id: 'app15', name: '가독성 체커', icon: '👓', prompt: '이 텍스트의 가독성 수준을 평가하고, 더 읽기 쉽게 고친 버전을 일부 예시로 보여주세요.' },
-            { id: 'app16', name: '난이도별 버전', icon: '📶', prompt: '이 내용을 초등학생용(쉬움), 전공자용(어려움) 두 가지 버전으로 요약하여 재작성해주세요.' },
-            { id: 'app17', name: '번역 준비', icon: '🌐', prompt: '이 내용을 외국어로 번역할 때 주의해야 할 고유명사, 문화적 맥락 등을 정리해주세요.' },
-            { id: 'app18', name: '키즈 콘텐츠', icon: '🐥', prompt: '이 내용을 어린이들이 이해하기 쉬운 동화 구연체로 바꾸어 작성해주세요.' },
-            { id: 'app19', name: '전자책 구성', icon: '📚', prompt: '이 내용을 전자책으로 출판한다고 가정하고, 목차 구성과 서문(프롤로그)을 작성해주세요.' },
-            { id: 'app20', name: '뉴스레터', icon: '📧', prompt: '구독자들에게 보낼 이메일 뉴스레터 형식으로 이 내용을 재구성해주세요. (인사말, 본문, CTA 포함)' },
-            { id: 'app21', name: '워크북 생성', icon: '🛠️', 
-              prompt: `당신은 워크숍 진행자입니다. 강의 내용을 바탕으로 참가자들이 직접 참여할 수 있는 워크북(HTML)을 만들어주세요. 모든 내용은 한국어로 작성해주세요.
+    // ============================================================
+    // Upload / Cache Logic
+    // ============================================================
+    function switchSource(mode) {
+        document.getElementById('tabUpload').classList.toggle('active', mode === 'upload');
+        document.getElementById('tabCache').classList.toggle('active', mode === 'cache');
+        document.getElementById('sourceUpload').style.display = mode === 'upload' ? 'block' : 'none';
+        document.getElementById('sourceCache').style.display = mode === 'cache' ? 'block' : 'none';
 
-[포함 요소]
-1. 오늘의 목표
-2. 이론 요약
-3. [실습 1] 빈칸 채우기 또는 생각 적기
-4. [실습 2] 액션 플랜 수립하기 (표 형태 등)
-5. 자가 점검 체크리스트
-
-응답은 HTML 태그로만 작성해주세요. (스타일 포함)`, renderType: 'workbook' },
-            { id: 'app22', name: '시리즈 플래너', icon: '📅', prompt: '이 주제를 확장하여 5부작 시리즈 콘텐츠로 기획하려고 합니다. 각 회차의 주제와 내용을 제안해주세요.' },
-            { id: 'app23', name: '콘텐츠 리믹스', icon: '🔀', prompt: '이 내용과 결합하면 좋을 만한 다른 주제나 트렌드를 제안하고, 융합 콘텐츠 아이디어를 제시해주세요.' },
-            { id: 'app24', name: '상품 등록', icon: '🛍️', prompt: '이 강의를 유료 상품으로 판매하기 위한 상세 페이지 카피라이팅(후킹, 문제제기, 해결책, 혜택)을 작성해주세요.' }
-        ];
-
-        function initAppGrid() {
-            const grid = document.getElementById('appSelectGrid');
-            grid.innerHTML = APPS_CONFIG.map(app => `
-                <label class="app-select-item">
-                    <input type="checkbox" name="wfApp" value="${app.id}">
-                    <span>${app.icon} ${app.name}</span>
-                </label>
-            `).join('');
-            
-            // 기본 선택 (예: 인기 4종)
-            ['app02', 'app07', 'app08', 'app06'].forEach(id => {
-                const cb = grid.querySelector(`input[value="${id}"]`);
-                if(cb) cb.checked = true;
+        if (mode === 'cache') {
+            aiClient.renderCacheSelector('cacheSelectorArea', (val) => {
+                currentCacheName = val;
+                setCacheReady(true, typeof val === 'string' ? val : '다중 캐시 선택됨');
             });
         }
+    }
 
-        // File Handler
-        let uploadedFileObjects = [];
-        let selectedWfCacheName = null;
-        
-        function switchWfInputSource(mode) {
-            const directTab = document.getElementById('wfSourceDirect');
-            const cacheTab = document.getElementById('wfSourceCache');
-            const directInput = document.getElementById('wfDirectInput');
-            const cacheInput = document.getElementById('wfCacheInput');
-            
-            if (mode === 'direct') {
-                directTab.classList.add('active');
-                cacheTab.classList.remove('active');
-                directInput.style.display = 'block';
-                cacheInput.style.display = 'none';
-                selectedWfCacheName = null;
-            } else {
-                directTab.classList.remove('active');
-                cacheTab.classList.add('active');
-                directInput.style.display = 'none';
-                cacheInput.style.display = 'block';
-                
-                // Initialize cache selector if not already done
-                if (!document.getElementById('wfCacheSelectorContainer_select')) {
-                    aiClient.renderCacheSelector('wfCacheSelectorContainer', (val) => {
-                        selectedWfCacheName = val;
-                        console.log('캐시 선택됨:', selectedWfCacheName);
-                    });
-                }
-            }
+    function handleDrop(e) {
+        e.preventDefault();
+        e.currentTarget.classList.remove('dragover');
+        if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+    }
+
+    function handleFiles(files) {
+        const fileArr = Array.from(files);
+        uploadedFiles = [];
+        const listEl = document.getElementById('fileListArea');
+        const textarea = document.getElementById('directInput');
+
+        listEl.innerHTML = fileArr.map(f => `
+            <div class="file-item-row"><i class="fas fa-file-alt" style="color:#3b82f6;"></i> ${f.name} <span style="color:#9ca3af;">(${(f.size/1024).toFixed(1)}KB)</span></div>
+        `).join('');
+
+        textarea.value = '파일 내용을 불러오는 중...';
+
+        Promise.all(fileArr.map(file => new Promise(resolve => {
+            const reader = new FileReader();
+            reader.onload = e => {
+                uploadedFiles.push({ name: file.name, content: e.target.result });
+                resolve(`\n=== [${file.name}] ===\n${e.target.result}\n`);
+            };
+            reader.onerror = () => resolve(`\n[Error reading ${file.name}]\n`);
+            reader.readAsText(file);
+        }))).then(contents => {
+            textarea.value = contents.join('\n');
+            document.getElementById('charCount').textContent = textarea.value.length.toLocaleString() + '자';
+            // Update upload zone appearance
+            const zone = document.getElementById('uploadZone');
+            zone.classList.add('has-data');
+        });
+    }
+
+    async function cacheCurrentInput() {
+        const input = document.getElementById('directInput').value;
+        if (!input.trim() || input === '파일 내용을 불러오는 중...') {
+            return alert('저장할 내용이 없습니다. 파일을 업로드하거나 텍스트를 직접 입력하세요.');
         }
 
-        function handleFileSelect(input) {
-            const files = Array.from(input.files);
-            const listEl = document.getElementById('wfFileList');
-            const textArea = document.getElementById('wfInput');
-            
-            if (files.length === 0) return;
+        const name = prompt('캐시 이름을 입력하세요:', '강의 자료 ' + new Date().toLocaleTimeString());
+        if (!name) return;
 
-            uploadedFileObjects = []; // Reset uploaded files storage
+        const btn = document.querySelector('button[onclick="cacheCurrentInput()"]');
+        const origText = btn.textContent;
+        btn.textContent = '⏳ 저장 중...';
+        btn.disabled = true;
 
-            listEl.innerHTML = files.map(f => `📄 ${f.name} (${(f.size/1024).toFixed(1)}KB)`).join('<br>');
-            
-            // Read all files and append to textarea
-            textArea.value = "파일 내용을 불러오는 중...";
-            
-            Promise.all(files.map(file => {
-                return new Promise((resolve) => {
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        // Store individual file content for caching
-                        uploadedFileObjects.push({
-                            name: file.name,
-                            content: e.target.result
-                        });
-                        resolve(`\n\n=== [FILE START: ${file.name}] ===\n${e.target.result}\n=== [FILE END] ===\n`);
-                    };
-                    reader.onerror = () => resolve(`\n[Error reading ${file.name}]\n`);
-                    reader.readAsText(file);
+        try {
+            // If multiple files were uploaded, cache individually
+            if (uploadedFiles.length > 1 && confirm(`${uploadedFiles.length}개 파일을 개별 캐시로 저장할까요?\n(취소 = 하나로 합쳐 저장)`)) {
+                for (const f of uploadedFiles) {
+                    await aiClient.createCache(f.name, f.content, 60*24*7);
+                }
+                currentCacheName = uploadedFiles[0].name;
+            } else {
+                await aiClient.createCache(name, input, 60*24*7);
+                currentCacheName = name;
+            }
+
+            setCacheReady(true, name);
+            alert('✅ 캐시 저장 완료! 아래 26개 콘텐츠 버튼이 활성화되었습니다.');
+        } catch (e) {
+            alert('❌ 캐시 저장 실패: ' + e.message);
+        } finally {
+            btn.textContent = origText;
+            btn.disabled = false;
+        }
+    }
+
+    function checkExistingCache() {
+        try {
+            const caches = aiClient.getCachedList ? aiClient.getCachedList() : [];
+            if (caches && caches.length > 0) {
+                currentCacheName = caches[0].name;
+                setCacheReady(true, caches[0].displayName || caches[0].name);
+            }
+        } catch (e) { /* no cache yet */ }
+    }
+
+    function setCacheReady(ready, label) {
+        cachedDataReady = ready;
+        setButtonsEnabled(ready);
+
+        const statusEl = document.getElementById('cacheStatus');
+        if (ready) {
+            statusEl.className = 'cache-status';
+            statusEl.innerHTML = `<i class="fas fa-check-circle" style="color:#16a34a;"></i> <span><strong>캐시 준비 완료:</strong> ${label || '데이터가 준비되었습니다.'} &mdash; 아래 버튼을 클릭하여 콘텐츠를 생성하세요!</span>`;
+        } else {
+            statusEl.className = 'cache-status empty';
+            statusEl.innerHTML = `<i class="fas fa-info-circle"></i> <span>아직 캐시된 데이터가 없습니다. 문서를 업로드하고 저장해주세요.</span>`;
+        }
+    }
+
+    // ============================================================
+    // Settings Popup
+    // ============================================================
+    function openContentPopup(contentId) {
+        if (!cachedDataReady) {
+            return alert('먼저 문서를 업로드하고 캐시에 저장해주세요.');
+        }
+
+        const ct = CONTENT_TYPES.find(c => c.id === contentId);
+        if (!ct) return;
+
+        currentPopupContentId = contentId;
+
+        document.getElementById('popupTitle').textContent = `${ct.icon} ${ct.name} 설정`;
+
+        let bodyHTML = `<p style="color:#64748b; margin-bottom:20px; font-size:0.9rem;">${ct.desc}</p>`;
+
+        ct.settings.forEach(s => {
+            bodyHTML += `<div class="form-group">`;
+            bodyHTML += `<label>${s.label}</label>`;
+
+            if (s.type === 'select') {
+                bodyHTML += `<select id="setting-${s.key}">`;
+                s.options.forEach(opt => {
+                    bodyHTML += `<option value="${opt}" ${opt === s.default ? 'selected' : ''}>${opt}</option>`;
                 });
-            })).then(contents => {
-                textArea.value = contents.join('');
-                alert(`${files.length}개 파일의 내용을 불러왔습니다.`);
-            });
-        }
-
-        function switchTab(id, btn) {
-            document.querySelectorAll('.workflow-content').forEach(el => el.classList.remove('active'));
-            document.querySelectorAll('.workflow-tab').forEach(el => el.classList.remove('active'));
-            
-            document.getElementById(id).classList.add('active');
-            btn.classList.add('active');
-        }
-
-        // 결과 저장을 위한 전역 변수
-        let workflowResults = {}; // { appId: [{ sourceName, data, type }, ...] }
-
-        async function runPackageWorkflow() {
-            // 캐시 데이터 사용 모드 확인
-            const isUsingCache = selectedWfCacheName !== null;
-            
-            // 입력 검증
-            if (!isUsingCache) {
-                const input = document.getElementById('wfInput').value;
-                if (!input.trim() || input === "파일 내용을 불러오는 중...") {
-                    return alert('강의 내용을 입력하거나 파일을 업로드해주세요. 또는 "캐시된 데이터 사용" 탭에서 캐시를 선택하세요.');
-                }
-            } else {
-                if (!selectedWfCacheName) {
-                    return alert('캐시 데이터를 선택해주세요.');
-                }
+                bodyHTML += `</select>`;
+            } else if (s.type === 'text') {
+                bodyHTML += `<input type="text" id="setting-${s.key}" placeholder="${s.placeholder || ''}" value="">`;
+            } else if (s.type === 'textarea') {
+                bodyHTML += `<textarea id="setting-${s.key}" placeholder="${s.placeholder || ''}"></textarea>`;
             }
 
-            // Get selected apps
-            const selectedApps = Array.from(document.querySelectorAll('input[name="wfApp"]:checked')).map(cb => {
-                return APPS_CONFIG.find(app => app.id === cb.value);
-            });
+            if (s.hint) bodyHTML += `<div class="hint">${s.hint}</div>`;
+            bodyHTML += `</div>`;
+        });
 
-            if (selectedApps.length === 0) return alert('생성할 콘텐츠를 하나 이상 선택해주세요.');
+        // Additional instructions field
+        bodyHTML += `
+            <div class="form-group">
+                <label>추가 지시사항 (선택)</label>
+                <textarea id="setting-extra" placeholder="예: 한국 시장 중심으로 작성, 특정 용어 사용 등"></textarea>
+                <div class="hint">AI에게 전달할 추가 요구사항이 있으면 입력하세요.</div>
+            </div>
+        `;
 
-            // Setup UI
-            const resultArea = document.getElementById('wfResult');
-            const statusArea = document.getElementById('wfStatus');
-            const tabsArea = document.getElementById('wfTabs');
-            const contentsArea = document.getElementById('wfContents');
-            
-            resultArea.style.display = 'block';
-            statusArea.innerHTML = '';
-            tabsArea.innerHTML = '';
-            contentsArea.innerHTML = '';
-            
-            // 결과 저장소 초기화
-            workflowResults = {};
+        document.getElementById('popupBody').innerHTML = bodyHTML;
+        document.getElementById('popupOverlay').classList.add('active');
+    }
 
-            // Init Steps & Tabs
-            selectedApps.forEach((app, index) => {
-                // Step Indicator
-                const step = document.createElement('span');
-                step.id = `step-${app.id}`;
-                step.className = 'step-item waiting';
-                step.innerText = `${index + 1}. ${app.name}`;
-                statusArea.appendChild(step);
+    function closePopup() {
+        document.getElementById('popupOverlay').classList.remove('active');
+        currentPopupContentId = null;
+    }
 
-                // Tab
-                const tab = document.createElement('button');
-                tab.className = `workflow-tab ${index === 0 ? 'active' : ''}`;
-                tab.onclick = () => switchTab(`res-${app.id}`, tab);
-                tab.innerText = `${app.icon} ${app.name}`;
-                tabsArea.appendChild(tab);
+    function confirmPopup() {
+        const ct = CONTENT_TYPES.find(c => c.id === currentPopupContentId);
+        if (!ct) return;
 
-                // Content Area
-                const content = document.createElement('div');
-                content.id = `res-${app.id}`;
-                content.className = `workflow-content ${index === 0 ? 'active' : ''}`;
-                content.innerHTML = `<div style="text-align:center; padding:20px; color:#999;">⏳ 생성 대기 중...</div>`;
-                contentsArea.appendChild(content);
-                
-                // 결과 저장소 초기화
-                workflowResults[app.id] = [];
-            });
+        // Collect settings
+        const settings = {};
+        ct.settings.forEach(s => {
+            const el = document.getElementById(`setting-${s.key}`);
+            if (el) settings[s.key] = el.value;
+        });
 
-            // 소스 데이터 준비
-            const sources = [];
-            if (isUsingCache) {
-                const caches = aiClient.getCachedList();
-                if (Array.isArray(selectedWfCacheName)) {
-                    for (const cacheName of selectedWfCacheName) {
-                        const cacheInfo = caches.find(c => c.name === cacheName);
-                        sources.push({ 
-                            type: 'cache', 
-                            name: cacheInfo ? cacheInfo.displayName : 'Cached Data',
-                            cacheName: cacheName,
-                            content: ''
-                        });
-                    }
-                } else {
-                    const cacheInfo = caches.find(c => c.name === selectedWfCacheName);
-                    sources.push({ 
-                        type: 'cache', 
-                        name: cacheInfo ? cacheInfo.displayName : 'Cached Data',
-                        cacheName: selectedWfCacheName,
-                        content: ''
-                    });
-                }
-            } else {
-                sources.push({ 
-                    type: 'direct', 
-                    name: 'Direct Input',
-                    cacheName: null,
-                    content: document.getElementById('wfInput').value
-                });
-            }
+        const extra = document.getElementById('setting-extra')?.value || '';
 
-            // Run Tasks sequentially for each app
-            for (const app of selectedApps) {
-                const stepEl = document.getElementById(`step-${app.id}`);
-                stepEl.className = 'step-item processing';
-                
-                const contentEl = document.getElementById(`res-${app.id}`);
-                contentEl.innerHTML = '<div style="text-align:center; padding:20px; color:#999;">⏳ 생성 중...</div>';
-                
-                try {
-                    // 각 소스별로 처리 (개별 HTML처럼)
-                    for (let sourceIndex = 0; sourceIndex < sources.length; sourceIndex++) {
-                        const source = sources[sourceIndex];
-                        
-                        let result;
-                        if (source.type === 'cache') {
-                            // 캐시 사용 시
-                            const additionalInput = document.getElementById('wfInput').value.trim();
-                            result = await aiClient.generate(app.prompt, additionalInput || '', source.cacheName);
-                        } else {
-                            // 직접 입력 사용 시
-                            result = await aiClient.generate(app.prompt, source.content);
-                        }
-                        
-                        // 결과 저장
-                        const resultData = {
-                            sourceName: source.name,
-                            rawResult: result,
-                            parsedData: null,
-                            type: app.renderType || 'text'
-                        };
-                        
-                        // JSON 파싱 및 렌더링
-                        if (app.isJson) {
-                            try {
-                                resultData.parsedData = parseJson(result);
-                            } catch (e) {
-                                console.warn('JSON 파싱 실패:', e);
-                            }
-                        }
-                        
-                        workflowResults[app.id].push(resultData);
-                    }
-                    
-                    // 결과 렌더링
-                    renderAppResult(app, workflowResults[app.id]);
-                    
-                    stepEl.className = 'step-item done';
-                    stepEl.innerText = '✅ ' + app.name;
-                    
-                } catch (e) {
-                    console.error(app.name, e);
-                    stepEl.className = 'step-item';
-                    stepEl.style.color = 'red';
-                    stepEl.style.borderColor = 'red';
-                    stepEl.innerText = '❌ ' + app.name;
-                    contentEl.innerHTML = `<p style="color:red">오류 발생: ${e.message}</p>`;
-                }
-            }
-            
-            alert('모든 작업이 완료되었습니다!');
+        // Build query params for the target page
+        const params = new URLSearchParams();
+        // Pass cache name
+        if (currentCacheName) {
+            params.set('cache', typeof currentCacheName === 'string' ? currentCacheName : JSON.stringify(currentCacheName));
         }
+        // Pass settings as JSON
+        params.set('settings', JSON.stringify(settings));
+        if (extra) params.set('extra', extra);
 
-        function renderAppResult(app, results) {
-            const contentEl = document.getElementById(`res-${app.id}`);
-            let html = '';
-            
-            // 다운로드 버튼 추가
-            html += `<div style="display:flex; justify-content:flex-end; gap:10px; margin-bottom:20px;">`;
-            html += `<button class="btn btn-sm btn-outline" onclick="downloadWorkflowResult('${app.id}', 'md')">💾 MD 저장</button>`;
-            html += `<button class="btn btn-sm btn-outline" onclick="downloadWorkflowResult('${app.id}', 'json')">💾 JSON 저장</button>`;
-            html += `</div>`;
-            
-            // 각 소스별 결과 렌더링
-            results.forEach((result, index) => {
-                if (index > 0) {
-                    html += `<div style="border-top: 2px dashed #ddd; padding-top: 30px; margin-top: 30px;"></div>`;
-                }
-                
-                html += `<div style="margin-bottom: 20px;">`;
-                html += `<h4 style="color: var(--primary-color); margin-bottom: 15px;">#${index + 1}. ${result.sourceName}</h4>`;
-                
-                // 앱 타입별 렌더링
-                if (app.renderType === 'faq' && result.parsedData) {
-                    html += renderFAQ(result.parsedData);
-                } else if (app.renderType === 'quiz' && result.parsedData) {
-                    html += renderQuiz(result.parsedData);
-                } else if (app.renderType === 'glossary' && result.parsedData) {
-                    html += renderGlossary(result.parsedData);
-                } else if (app.renderType === 'note') {
-                    html += renderNote(result.rawResult);
-                } else if (app.renderType === 'workbook') {
-                    html += renderWorkbook(result.rawResult);
-                } else if (app.isJson && result.parsedData) {
-                    // 일반 JSON 렌더링
-                    if (app.id === 'app02') {
-                        html += renderSegment(result.parsedData);
-                    } else {
-                        html += `<pre style="background:#f1f5f9; padding:15px; border-radius:8px; overflow:auto;">${JSON.stringify(result.parsedData, null, 2)}</pre>`;
-                    }
-                } else {
-                    html += formatTextResult(result.rawResult);
-                }
-                
-                html += `</div>`;
-            });
-            
-            contentEl.innerHTML = html;
-        }
+        // Also store in sessionStorage for larger data
+        sessionStorage.setItem('contentFactory_settings', JSON.stringify({
+            contentId: ct.id,
+            contentName: ct.name,
+            cacheName: currentCacheName,
+            settings: settings,
+            extra: extra
+        }));
 
-        function renderFAQ(faqs) {
-            if (!Array.isArray(faqs)) return '<p>FAQ 데이터 형식이 올바르지 않습니다.</p>';
-            
-            let html = '';
-            faqs.forEach((item, index) => {
-                const uniqueId = `faq-wf-${Date.now()}-${index}`;
-                html += `
-                    <div class="faq-item" style="margin-bottom: 10px;">
-                        <div style="background: #f3f4f6; padding: 15px; cursor: pointer; font-weight: bold; display: flex; justify-content: space-between; align-items: center;" onclick="toggleFaqWf('${uniqueId}')">
-                            <span><span class="category-badge">${item.category || '일반'}</span> ${item.question}</span>
-                            <span>▼</span>
-                        </div>
-                        <div id="ans-${uniqueId}" style="padding: 15px; background: white; display: none; border-top: 1px solid #d1d5db;">
-                            ${item.answer}
-                        </div>
-                    </div>
-                `;
-            });
-            return html;
-        }
+        closePopup();
 
-        function renderQuiz(quizzes) {
-            if (!Array.isArray(quizzes)) return '<p>퀴즈 데이터 형식이 올바르지 않습니다.</p>';
-            
-            let html = '';
-            quizzes.forEach((q, idx) => {
-                const uniqueId = `quiz-wf-${Date.now()}-${idx}`;
-                const levelColors = { '초급': '#10b981', '중급': '#f59e0b', '고급': '#ef4444' };
-                const levelColor = levelColors[q.level] || '#6b7280';
-                const levelBadge = q.level ? `<span style="display: inline-block; padding: 3px 10px; background: ${levelColor}; color: white; border-radius: 12px; font-size: 0.75em; margin-left: 8px;">${q.level}</span>` : '';
-                
-                html += `
-                    <div class="quiz-card" style="margin-bottom: 20px;">
-                        <div style="font-weight: bold; font-size: 1.1em; margin-bottom: 15px;">Q${idx+1}. ${q.question} ${levelBadge}</div>
-                        <div style="margin-bottom: 10px;">
-                            ${q.options.map((opt, i) => `<div style="padding: 8px; margin: 5px 0; border: 1px solid #e5e7eb; border-radius: 4px;">${i + 1}. ${opt}</div>`).join('')}
-                        </div>
-                        <button class="btn btn-outline" style="margin-top: 10px; font-size: 0.8em;" onclick="toggleQuizAnswer('${uniqueId}')">정답 확인</button>
-                        <div id="ans-${uniqueId}" style="margin-top: 15px; padding: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 4px; display: none; color: #166534;">
-                            <strong>정답:</strong> ${q.options[q.correctIndex]}<br>
-                            <strong>해설:</strong> ${q.explanation}
-                        </div>
-                    </div>
-                `;
-            });
-            return html;
-        }
+        // Navigate to the content page
+        const url = ct.page + '?' + params.toString();
+        window.open(url, '_blank');
+    }
 
-        function renderGlossary(terms) {
-            if (!Array.isArray(terms)) return '<p>용어집 데이터 형식이 올바르지 않습니다.</p>';
-            
-            let html = '';
-            terms.forEach(t => {
-                html += `
-                    <div class="term-card" style="padding: 15px; border-bottom: 1px solid #e5e7eb;">
-                        <div>
-                            <span style="font-weight: bold; color: var(--primary-color); font-size: 1.1em;">${t.term}</span>
-                            <span style="color: #6b7280; font-size: 0.9em; margin-left: 5px;">${t.term_en || ''}</span>
-                        </div>
-                        <div style="margin: 8px 0; color: #374151;">${t.definition}</div>
-                        <div style="background: #f3f4f6; padding: 8px; border-radius: 4px; font-size: 0.9em; color: #555;">💡 예시: ${t.example}</div>
-                    </div>
-                `;
-            });
-            return html;
-        }
-
-        function renderNote(htmlContent) {
-            let cleanHtml = htmlContent.replace(/```html/g, '').replace(/```/g, '').trim();
-            return `<div class="note-page" style="background: white; padding: 40px; border: 1px solid #e5e7eb; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); max-width: 210mm; margin: 0 auto;">${cleanHtml}</div>`;
-        }
-
-        function renderWorkbook(htmlContent) {
-            let cleanHtml = htmlContent.replace(/```html/g, '').replace(/```/g, '').trim();
-            return `<div class="workbook-page" style="background: white; padding: 30px; border: 1px solid #ccc; margin-bottom: 20px;">${cleanHtml}</div>`;
-        }
-
-        function renderSegment(segments) {
-            if (!Array.isArray(segments)) return '<p>세그먼트 데이터 형식이 올바르지 않습니다.</p>';
-            
-            return segments.map((item, i) => `
-                <div class="segment-item" style="border-left: 4px solid var(--primary-color); padding-left: 15px; margin-bottom: 15px; background: white; padding: 15px; border-radius: 0 8px 8px 0; border: 1px solid #eee; border-left-width: 4px;">
-                    <h4>${i+1}. ${item.title}</h4>
-                    <p>${item.content}</p>
-                </div>
-            `).join('');
-        }
-
-        function toggleFaqWf(id) {
-            const el = document.getElementById(`ans-${id}`);
-            el.style.display = el.style.display === 'none' ? 'block' : 'none';
-        }
-
-        function toggleQuizAnswer(id) {
-            const el = document.getElementById(`ans-${id}`);
-            el.style.display = el.style.display === 'none' ? 'block' : 'none';
-        }
-
-        function downloadWorkflowResult(appId, format) {
-            const results = workflowResults[appId];
-            if (!results || results.length === 0) {
-                return alert('저장할 결과가 없습니다.');
-            }
-            
-            const app = APPS_CONFIG.find(a => a.id === appId);
-            const appName = app ? app.name : 'Result';
-            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-            
-            let content, filename, contentType;
-            
-            if (format === 'json') {
-                // JSON 형식으로 저장
-                const jsonData = results.map(r => ({
-                    sourceName: r.sourceName,
-                    type: r.type,
-                    rawResult: r.rawResult,
-                    parsedData: r.parsedData
-                }));
-                content = JSON.stringify(jsonData, null, 2);
-                filename = `${appName}_${timestamp}.json`;
-                contentType = 'application/json';
-            } else {
-                // Markdown 형식으로 저장
-                let md = `# ${appName}\n\n`;
-                md += `생성일: ${new Date().toLocaleString()}\n\n---\n\n`;
-                
-                results.forEach((result, index) => {
-                    md += `## ${index + 1}. ${result.sourceName}\n\n`;
-                    
-                    if (appId === 'app06' && result.parsedData) {
-                        // FAQ
-                        result.parsedData.forEach(item => {
-                            md += `### Q. ${item.question}\n`;
-                            md += `**Category:** ${item.category || '일반'}\n\n`;
-                            md += `A. ${item.answer}\n\n---\n\n`;
-                        });
-                    } else if (appId === 'app08' && result.parsedData) {
-                        // Quiz
-                        result.parsedData.forEach((q, i) => {
-                            md += `### Q${i+1}. ${q.question} [${q.level || ''}]\n\n`;
-                            q.options.forEach((opt, idx) => {
-                                md += `- [${idx === q.correctIndex ? 'x' : ' '}] ${opt}\n`;
-                            });
-                            md += `\n> **정답:** ${q.options[q.correctIndex]}\n`;
-                            md += `> **해설:** ${q.explanation}\n\n---\n\n`;
-                        });
-                    } else if (appId === 'app09' && result.parsedData) {
-                        // Glossary
-                        const sortedTerms = [...result.parsedData].sort((a, b) => a.term.localeCompare(b.term));
-                        sortedTerms.forEach(t => {
-                            md += `## ${t.term}`;
-                            if (t.term_en) md += ` (${t.term_en})`;
-                            md += `\n\n`;
-                            md += `- **정의**: ${t.definition}\n`;
-                            md += `- **예시**: ${t.example}\n\n---\n\n`;
-                        });
-                    } else if (appId === 'app07' || appId === 'app21') {
-                        // Note or Workbook (HTML to Text)
-                        const tempDiv = document.createElement('div');
-                        tempDiv.innerHTML = result.rawResult.replace(/```html/g, '').replace(/```/g, '').trim();
-                        md += tempDiv.innerText + '\n\n';
-                    } else {
-                        md += result.rawResult + '\n\n';
-                    }
-                });
-                
-                content = md;
-                filename = `${appName}_${timestamp}.md`;
-                contentType = 'text/markdown';
-            }
-            
-            downloadFile(content, filename, contentType);
-        }
-
-        function downloadFile(content, filename, contentType) {
-            const blob = new Blob([content], { type: contentType });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        }
-
-        function formatTextResult(text) {
-            // Basic Markdown to HTML conversion
-            return text
-                .replace(/^### (.*$)/gim, '<h3>$1</h3>')
-                .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-                .replace(/^# (.*$)/gim, '<h1>$1</h1>')
-                .replace(/\*\*(.*)\*\*/gim, '<strong>$1</strong>')
-                .replace(/\n/gim, '<br>');
-        }
-
-        function parseJson(str) {
-            try {
-                // Find first [ and last ]
-                const start = str.indexOf('[');
-                const end = str.lastIndexOf(']');
-                if (start !== -1 && end !== -1) {
-                    return JSON.parse(str.substring(start, end + 1));
-                }
-                return JSON.parse(str);
-            } catch (e) {
-                throw e;
-            }
-        }
-
-        async function saveWfInputToCache() {
-            const input = document.getElementById('wfInput').value;
-            
-            // 1. Case: Files uploaded -> Cache individually
-            if (uploadedFileObjects && uploadedFileObjects.length > 0) {
-                if(!confirm(`업로드된 ${uploadedFileObjects.length}개의 파일을 각각 별도의 캐시로 저장하시겠습니까?\n(확인: 개별 파일 저장 / 취소: 텍스트 박스 내용 하나로 저장)`)) {
-                    // User chose to save as single text
-                    saveSingleCache(input);
-                    return;
-                }
-
-                const btn = document.querySelector('button[onclick="saveWfInputToCache()"]');
-                const originalText = btn.innerText;
-                btn.innerText = '⏳ 개별 파일 캐싱 중...';
-                btn.disabled = true;
-
-                let successCount = 0;
-                let failCount = 0;
-
-                try {
-                    for (const file of uploadedFileObjects) {
-                        // Naming convention: filename_{cached}
-                        const cacheName = `${file.name}_{cached}`;
-                        try {
-                            await aiClient.createCache(cacheName, file.content);
-                            successCount++;
-                        } catch(e) {
-                            console.error(`Failed to cache ${file.name}:`, e);
-                            failCount++;
-                        }
-                    }
-                    
-                    let msg = `${successCount}개의 파일이 캐시로 저장되었습니다.`;
-                    if (failCount > 0) msg += `\n(${failCount}개 실패)`;
-                    alert(msg);
-                } catch (e) {
-                    alert('처리 중 오류 발생: ' + e.message);
-                } finally {
-                    btn.innerText = originalText;
-                    btn.disabled = false;
-                }
-                return;
-            }
-
-            // 2. Case: No files (Direct Input) -> Save as single cache
-            if (!input.trim() || input === "파일 내용을 불러오는 중...") return alert('저장할 내용이 없습니다.');
-            saveSingleCache(input);
-        }
-
-        async function saveSingleCache(input) {
-            const name = prompt('캐시 이름을 입력하세요 (예: 1강 전체 내용)', '강의 자료 ' + new Date().toLocaleTimeString());
-            if (!name) return;
-
-            const btn = document.querySelector('button[onclick="saveWfInputToCache()"]');
-            const originalText = btn ? btn.innerText : '저장';
-            if(btn) {
-                btn.innerText = '저장 중...';
-                btn.disabled = true;
-            }
-
-            try {
-                await aiClient.createCache(name, input);
-                alert('캐시가 생성되었습니다! 다른 도구(01~24)에서 이 데이터를 "캐싱된 데이터" 탭을 통해 사용할 수 있습니다.');
-            } catch (e) {
-                alert('캐시 생성 실패: ' + e.message);
-            } finally {
-                if(btn) {
-                    btn.innerText = originalText;
-                    btn.disabled = false;
-                }
-            }
-        }
+    // Close popup on Escape
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closePopup();
+    });
     </script>
 </body>
 </html>

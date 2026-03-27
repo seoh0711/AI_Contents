@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>발표 노트 자동 생성기</title>
     <link rel="stylesheet" href="shared/common.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         .slide-card {
             display: flex;
@@ -46,8 +47,12 @@
 <body>
     <div class="container">
         <header>
-            <h1>🖥️ 발표 노트 자동 생성기</h1>
-            <a href="../index.html" class="btn btn-secondary">🏠 홈으로</a>
+            <h1><a href="index.html" style="text-decoration:none; color:inherit;">🖥️ 발표 노트 자동 생성기</a></h1>
+            <div class="header-controls">
+                <a href="index.html" class="icon-btn" title="홈으로"><i class="fa-solid fa-house"></i></a>
+                <button onclick="aiClient.openSettings()" class="icon-btn" title="API 설정"><i class="fa-solid fa-gear"></i></button>
+                <button id="themeToggle" class="icon-btn" title="테마 변경"><i class="fa-solid fa-moon"></i></button>
+            </div>
         </header>
 
         <div class="card">
@@ -78,7 +83,7 @@
             </div>
             <div class="form-group">
                 <label>예상 슬라이드 수 (AI 가이드용)</label>
-                <input type="number" id="slideCount" value="5" min="1" max="50">
+                <input type="number" id="slides" data-factory-key="slides" value="5" min="1" max="50">
             </div>
             <button class="btn btn-primary" onclick="generateNotes()">슬라이드 노트 추출</button>
         </div>
@@ -169,7 +174,7 @@
                 if (!input.trim()) return alert('내용을 입력해주세요.');
             }
             
-            const count = document.getElementById('slideCount').value;
+            const count = document.getElementById('slides').value;
 
             const systemPrompt = `당신은 프레젠테이션 전문가입니다. 입력된 텍스트를 약 ${count}장의 슬라이드로 구성하고, 각 슬라이드에 맞는 발표 대본과 핵심 메시지를 추출해주세요. 모든 텍스트는 한국어로 작성해주세요.
             
