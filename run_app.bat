@@ -35,6 +35,5 @@ echo.
 :: 브라우저 자동 실행 (잠시 대기 후 실행)
 start "" "http://localhost:8000"
 
-:: apps 폴더로 이동하여 서버 실행
-cd apps
+:: 루트에서 서버 실행 (apps/index.html 및 shared/ 경로 모두 접근 가능)
 python -m http.server 8000
