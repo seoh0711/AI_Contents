@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>팟캐스트 대본 생성기 - AI 콘텐츠 팩토리</title>
+    <link rel="stylesheet" href="shared/common.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .script-preview { background: #fafafa; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; margin-top: 20px; }
+        .speaker-a { border-left: 4px solid #3b82f6; padding: 12px 16px; margin: 8px 0; background: #eff6ff; border-radius: 0 8px 8px 0; }
+        .speaker-b { border-left: 4px solid #8b5cf6; padding: 12px 16px; margin: 8px 0; background: #f5f3ff; border-radius: 0 8px 8px 0; }
+        .speaker-name { font-weight: 700; font-size: 0.85rem; margin-bottom: 4px; }
+        .speaker-a .speaker-name { color: #2563eb; }
+        .speaker-b .speaker-name { color: #7c3aed; }
+        .direction { color: #9ca3af; font-style: italic; padding: 8px 16px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><a href="index.html" style="text-decoration:none; color:inherit;">🎙️ 팟캐스트 대본 생성기</a></h1>
+            <div class="header-controls">
+                <a href="index.html" class="icon-btn" title="홈으로">🏠</a>
+                <button onclick="aiClient.openSettings()" class="icon-btn" title="설정">⚙️</button>
+            </div>
+        </header>
+
+        <div class="card">
+            <div class="form-group">
+                <label>대본 형식</label>
+                <select id="formatSelect">
+                    <option value="2인 대화">2인 대화 (호스트 + 게스트)</option>
+                    <option value="1인 나레이션">1인 나레이션</option>
+                    <option value="인터뷰 형식">인터뷰 형식</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>예상 길이</label>
+                <select id="durationSelect">
+                    <option value="5분">5분</option>
+                    <option value="10분" selected>10분</option>
+                    <option value="20분">20분</option>
+                    <option value="30분">30분</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>톤앤매너</label>
+                <select id="toneSelect">
+                    <option value="친근하고 가벼운">친근하고 가벼운</option>
+                    <option value="전문적이고 진지한">전문적이고 진지한</option>
+                    <option value="유머러스한">유머러스한</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>강의/문서 내용</label>
+                <textarea id="inputText" placeholder="원본 강의 내용을 붙여넣거나, 캐시 데이터를 선택하세요."></textarea>
+            </div>
+            <div class="form-group">
+                <label>💾 캐시된 데이터 사용</label>
+                <div id="cacheSelectorContainer"></div>
+            </div>
+            <div class="form-group">
+                <label>추가 지시사항 (선택)</label>
+                <input type="text" id="extraInstructions" placeholder="예: 한국 IT 업계 사례 위주로">
+            </div>
+            <button class="btn btn-primary" onclick="generateScript()" style="width:100%; padding:12px; font-size:1rem;">
+                🎙️ 팟캐스트 대본 생성
+            </button>
+        </div>
+
+        <div class="loading" id="loading">
+            <p>🎙️ 팟캐스트 대본을 작성 중입니다...</p>
+        </div>
+
+        <div id="resultArea" class="result-area" style="display:none;"></div>
+
+        <div style="margin-top:16px; display:none;" id="downloadBtns">
+            <button class="btn btn-sm btn-outline" onclick="downloadResult('md')">💾 마크다운 저장</button>
+            <button class="btn btn-sm btn-outline" onclick="downloadResult('txt')">💾 텍스트 저장</button>
+        </div>
+    </div>
+
+    <script src="shared/api_client.js"></script>
+    <script>
+        let lastResult = '';
+        let selectedCacheName = null;
+
+        window.addEventListener('load', () => {
+            aiClient.renderCacheSelector('cacheSelectorContainer', val => { selectedCacheName = val; });
+            // Load settings from URL params or sessionStorage
+            const stored = sessionStorage.getItem('contentFactory_settings');
+            if (stored) {
+                try {
+                    const s = JSON.parse(stored);
+                    if (s.contentId === 24) {
+                        if (s.settings.format) document.getElementById('formatSelect').value = s.settings.format;
+                        if (s.settings.duration) document.getElementById('durationSelect').value = s.settings.duration;
+                        if (s.extra) document.getElementById('extraInstructions').value = s.extra;
+                        if (s.cacheName) selectedCacheName = s.cacheName;
+                    }
+                    sessionStorage.removeItem('contentFactory_settings');
+                } catch(e) {}
+            }
+        });
+
+        async function generateScript() {
+            const format = document.getElementById('formatSelect').value;
+            const duration = document.getElementById('durationSelect').value;
+            const tone = document.getElementById('toneSelect').value;
+            const input = document.getElementById('inputText').value;
+            const extra = document.getElementById('extraInstructions').value;
+
+            if (!input.trim() && !selectedCacheName) {
+                return alert('강의 내용을 입력하거나 캐시 데이터를 선택해주세요.');
+            }
+
+            const systemPrompt = `당신은 전문 팟캐스트 작가입니다. 주어진 강의/문서 내용을 바탕으로 ${format} 형식의 팟캐스트 대본을 작성해주세요.
+
+요구사항:
+- 예상 분량: ${duration}
+- 톤앤매너: ${tone}
+- 형식: ${format}
+${extra ? `- 추가 요구: ${extra}` : ''}
+
+대본에는 다음을 포함해주세요:
+1. 오프닝 (인사, 주제 소개)
+2. 본론 (핵심 내용을 자연스러운 대화/나레이션으로)
+3. 클로징 (요약, 다음 에피소드 예고)
+4. [효과음] 또는 [BGM] 등 연출 지시도 괄호로 포함
+
+화자 구분은 "호스트:" "게스트:" 형태로 명확히 표시해주세요.`;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultArea').style.display = 'none';
+
+            try {
+                lastResult = await aiClient.generate(systemPrompt, input, selectedCacheName);
+                document.getElementById('resultArea').style.display = 'block';
+                document.getElementById('resultArea').innerHTML = formatScript(lastResult);
+                document.getElementById('downloadBtns').style.display = 'block';
+            } catch (e) {
+                alert('생성 실패: ' + e.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function formatScript(text) {
+            return text
+                .replace(/^(호스트|Host|MC|진행자)\s*[:：]/gm, '<div class="speaker-a"><div class="speaker-name">🎤 호스트</div>')
+                .replace(/^(게스트|Guest|패널|전문가)\s*[:：]/gm, '<div class="speaker-b"><div class="speaker-name">🎧 게스트</div>')
+                .replace(/\[([^\]]+)\]/g, '<div class="direction">[$1]</div>')
+                .replace(/\n\n/g, '</div>\n')
+                .replace(/\n/g, '<br>')
+                + '</div>';
+        }
+
+        function downloadResult(fmt) {
+            const blob = new Blob([lastResult], { type: fmt === 'md' ? 'text/markdown' : 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `podcast_script_${Date.now()}.${fmt}`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+    </script>
+</body>
+</html>
